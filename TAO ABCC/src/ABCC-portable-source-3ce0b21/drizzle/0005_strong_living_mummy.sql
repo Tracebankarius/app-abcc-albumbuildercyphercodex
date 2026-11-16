@@ -1,0 +1,1 @@
+ALTER TABLE `albumReleases` ADD `manifestJson` text;

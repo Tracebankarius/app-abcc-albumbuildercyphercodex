@@ -1,0 +1,14 @@
+{
+  "name": "Album Builder Cypher Codex",
+  "short_name": "ABCC",
+  "description": "Build, protect, and package your music.",
+  "start_url": "/abcc",
+  "display": "standalone",
+  "background_color": "#050807",
+  "theme_color": "#050807",
+  "icons": [
+    { "src": "/manus-storage/abcc-app-icon-192_f8e8c59b.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/manus-storage/abcc-app-icon-512_62962c3d.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/abcc-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

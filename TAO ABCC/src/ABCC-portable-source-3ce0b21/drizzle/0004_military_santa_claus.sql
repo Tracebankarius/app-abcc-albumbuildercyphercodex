@@ -1,0 +1,1 @@
+ALTER TABLE `entitlements` ADD `unlimitedAlbums` boolean DEFAULT false NOT NULL;

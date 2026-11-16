@@ -1,0 +1,12 @@
+.env*
+node_modules/
+.netlify/
+dist/
+.cache/
+__pycache__/
+*.mp4
+*.mov
+*.wav
+*.mp3
+.left-out.tsv
+.secrets.tsv

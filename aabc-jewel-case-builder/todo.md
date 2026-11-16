@@ -1,0 +1,46 @@
+- [ ] Build a portable single-file 7-track Album Builder with editable metadata, cover, gallery, and story content.
+- [x] Add an optional separate Support the Artist field and button for each creator.
+- [x] Add a donation-code unlock gate before editing or exporting a new album, with a clearly documented device-local starter implementation and a secure-server upgrade path.
+- [x] Confirm and document the Buy Me a Coffee shop, membership, post-purchase, and manual-code alternatives.
+- [x] Implement a clearly isolated unlock-code validator with device-local persistence and a secure-verification replacement point.
+- [x] Export a portable single-file HTML template, write the hand-off guide, and create a PDF guide.
+- [ ] Verify the build, core interaction flow, and mobile layout before delivery.
+- [x] Keep the cover front and centre before and after opening; keep “Click on me” beneath the cover.
+- [x] Present left-edge navigation as clear buttons and include a simple bicycle trigger.
+- [x] Write a hand-off guide explaining how another person or AI can customise and distribute the builder.
+- [x] Test browser behaviour and package the finished standalone template.
+- [x] Add per-track release metadata fields for title, artist, album, artwork, track number, credits, lyrics, copyright, support link, and interactive-album URL.
+- [x] Add an optional YouTube film-clip URL per track and a visible Play Film Clip option in the finished album.
+- [x] Keep song playback manual and separate from video playback; show Play Film Clip only when that track has a valid video URL.
+- [x] Use the supplied sacred-geometry artwork as the square fallback-cover set when a creator has not assigned an album cover.
+- [x] Apply a bottom-right AABC seal in gold inside a softly smudged translucent ellipse with background blur on every cover.
+- [x] Let creators add tracks beyond the default seven-slot sequence while preserving track order.
+- [x] Support both typed text and optional artwork/image URLs for the title, cover, lyrics, artist bio, album mythology, and track mythology.
+- [x] Preserve editable text alternatives when a visual title, bio, lyric, or mythology image is used.
+- [x] Document that portable HTML can describe and export metadata but cannot reliably rewrite audio-file tags without a dedicated audio-processing service.
+- [ ] Insert the user-supplied verified AABC support URL as the permanent non-removable builder-support destination in every exported album.
+- [ ] Configure https://buymeacoffee.com/abcc as the verified permanent AABC support destination in the standalone builder, hosted interface, guide, and ZIP package.
+- [ ] Prepare both distribution paths: a downloadable creator ZIP and a hosted browser-first sharing experience.
+- [x] Add a per-track Audio / Film Clip toggle that shows an embedded YouTube preview only when a valid clip URL exists, while retaining manual audio playback.
+- [x] Refine the Audio / Film Clip toggle with a smooth mode transition, visible active-state marker, keyboard focus treatment, and pressed feedback.
+- [x] Replace all guessed support-link values with an empty verified-support-link configuration that is populated only from a user-supplied URL.
+- [x] Add a tutorial-ready demonstration path covering every creator control and the public listening experience.
+- [ ] Complete functional, responsive, and export verification before packaging the final tutorial and builder.
+- [ ] Export a separate listener-only album with no Creator Studio, unlock code, or edit controls, while retaining a permanent AABC Builder link.
+- [ ] Add public album URL, social title, and social description controls for a hosted listener album.
+- [ ] Generate a square 1200 × 1200 CD/jewel-case social card for each completed album.
+- [ ] Add Open Graph and X-card metadata to listener-only exports when public HTTPS share details are available.
+- [ ] Add a share/copy-link panel and clear platform guidance for link-preview and image-first social networks.
+- [ ] Verify a published listener album with the Facebook Sharing Debugger after a public album URL and stable cover URL are supplied.
+- [ ] Add a short, user-initiated CD jewel-case impact sound when the listener opens an album from its square cover.
+- [ ] Reveal a visible CD/disc inside the jewel-case opening view using the album cover artwork as the disc label.
+- [ ] Add a pull-out, openable liner book for lyrics, images, mythology, and future creator-added content pages.
+- [ ] Generalise the album-only presentation into a configurable Jewel-Case Experience for albums, birthday cards, invitations, programmes, and other shareable gifts.
+- [ ] Add Children’s Story, Bedtime Story, and Audiobook modes with chapter-oriented labels and narrated-content support.
+- [ ] Replace fixed album-only sections with a flexible liner-book page system for messages, lyrics or chapters, images, mythology, event details, schedules, and credits.
+- [ ] Add an optional mode-aware action card for RSVP/add-to-calendar, greetings, or chapter navigation.
+- [ ] Preserve readable text and transcript equivalents alongside optional audio in every experience type.
+- [ ] Add optional, dismissible onboarding for new recipients, with no forced narration or autoplay.
+- [ ] Add a creator-ordered presentation sequence that supports manual stepping and optional automatic visual-page progression.
+- [ ] Add Pass-the-Case sharing with a square share card, copyable personal link, and an optional future-cat naming referral reward.
+
