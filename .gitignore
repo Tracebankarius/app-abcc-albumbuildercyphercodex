@@ -10,3 +10,4 @@ __pycache__/
 *.mp3
 .left-out.tsv
 .secrets.tsv
+.staged-ok

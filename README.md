@@ -6,15 +6,6 @@
 - **Owner:** Mr Trace Robbinicus dé Bankarius (Damien Young)
 - **Uploaded:** 16 Nov 2026 AEST, on Damien's voice order (call df28071a, 20:05 AEST): "Everything that you've got... Get it up there."
 - **Source paths on the box:**
-  - `/workspace/ABCC-review-package.zip`
-  - `/workspace/TAO ABCC`
-  - `/workspace/TAO-ABCC-Master-Of-The-TAO-review.zip`
-  - `/workspace/aabc-jewel-case-builder`
-  - `/workspace/aabc-mobile-cover.png`
-  - `/workspace/aabc-mobile-open.png`
-  - `/workspace/aabc-mobile-studio.png`
-  - `/workspace/abcc-fix`
-  - `/workspace/abcc-security`
 
 ## Not uploaded
 
