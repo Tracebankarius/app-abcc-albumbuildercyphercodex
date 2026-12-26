@@ -71,3 +71,170 @@ function tick(now){requestAnimationFrame(tick);if(document.hidden||now-last<33)r
   var t=(((now-t0)/1000)*spd)%LOOP;frame(t);}
 requestAnimationFrame(tick);
 })();
+
+/* ================= Gateway geometry: the splash-screen construction =================
+   A small, growing library of generators (the Codex's own grammar: point, circle, vesica,
+   spiral, connected lattice — "integrate proportions" §12) rendered as luminescent blue
+   fibers of light. One is picked at random, in a randomly chosen corner (golden-ratio
+   point, 38.2%/61.8%), on every visit, so the entrance is never quite the same twice but
+   is always built from the same honest few primitives. Library starts small and is meant
+   to keep growing — add a function to MOTIFS, nothing else needs to change. */
+(function(){
+var introEl=document.getElementById('intro');
+if(!introEl) return;
+var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+var PI=Math.PI,P2=PI*2,PHI=1.618033988749895;
+var cv=document.createElement('canvas');cv.id='geoIntro';
+var g=cv.getContext('2d'),W,H;
+function size(){var r=introEl.getBoundingClientRect();W=cv.width=Math.max(1,r.width);H=cv.height=Math.max(1,r.height);}
+var overlay=document.getElementById('introOverlay');
+introEl.insertBefore(cv, overlay||introEl.firstChild);
+size();addEventListener('resize',size);
+
+/* -- small shape helpers, all in local unit space, roughly -1..1 -- */
+function circlePts(cx,cy,r,n){n=n||72;var o=[];for(var i=0;i<=n;i++){var a=i/n*P2;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}return o;}
+function arcPts(cx,cy,r,a0,a1,n){n=n||40;var o=[];for(var i=0;i<=n;i++){var a=a0+(a1-a0)*i/n;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}return o;}
+function linePts(ax,ay,bx,by,n){n=n||2;var o=[];for(var i=0;i<=n;i++){var u=i/n;o.push([ax+(bx-ax)*u,ay+(by-ay)*u]);}return o;}
+function spiralPts(cx,cy,r0,r1,a0,dir,turns,n){n=n||90;var o=[];for(var i=0;i<=n;i++){var u=i/n,r=r0+(r1-r0)*u,a=a0+dir*u*turns*P2;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a)]);}return o;}
+function ringCenters(n,r,offset){var o=[];for(var i=0;i<n;i++){var a=i/n*P2+(offset||0);o.push([r*Math.cos(a),r*Math.sin(a)]);}return o;}
+function grp(pts){return {pts:pts};}
+
+/* -- the motif library: each returns {groups:[...]} in local unit space -- */
+var MOTIFS={
+  seedOfLife:function(rnd){var n=6,r=.42,cen=[[0,0]].concat(ringCenters(n,r,rnd()*P2));
+    return cen.map(function(c){return grp(circlePts(c[0],c[1],r));});},
+  flowerOfLife:function(rnd){var n=6,r=.3,a0=rnd()*P2,cen=[[0,0]].concat(ringCenters(n,r,a0));
+    var ring2=ringCenters(n,r*Math.sqrt(3),a0+PI/n).concat(ringCenters(n,r*2,a0));
+    return cen.concat(ring2).map(function(c){return grp(circlePts(c[0],c[1],r));});},
+  metatronLite:function(rnd){var n=6,r=.36,a0=rnd()*P2,cen=[[0,0]].concat(ringCenters(n,r,a0)),out=[];
+    cen.forEach(function(c){out.push(grp(circlePts(c[0],c[1],r*.9)));});
+    for(var i=0;i<cen.length;i++)for(var j=i+1;j<cen.length;j++)out.push(grp(linePts(cen[i][0],cen[i][1],cen[j][0],cen[j][1])));
+    return out;},
+  vesicaPiscis:function(rnd){var r=.46,d=r,a=rnd()*P2;
+    return [grp(circlePts(-d/2*Math.cos(a),-d/2*Math.sin(a),r)),grp(circlePts(d/2*Math.cos(a),d/2*Math.sin(a),r))];},
+  sriYantraLite:function(rnd){var a0=rnd()*P2,out=[],k;
+    for(k=0;k<3;k++){var s=.86-k*.17,rot=a0+k*.12;out.push(grp(triPts(0,0,s,rot,1)));out.push(grp(triPts(0,0,s*.82,rot+PI,-1)));}
+    return out;
+    function triPts(cx,cy,s,rot,dir){var o=[];for(var i=0;i<=3;i++){var a=rot+dir*i/3*P2;o.push([cx+s*Math.cos(a),cy+s*Math.sin(a)]);}return o;}},
+  goldenSpiral:function(rnd){var dir=rnd()<.5?1:-1,a0=rnd()*P2;
+    return [grp(spiralPts(0,0,.03,.95,a0,dir,2.1,140))];},
+  vinylRecord:function(rnd){var a0=rnd()*P2,out=[],rs=[.95,.78,.6,.42,.25];
+    rs.forEach(function(r){out.push(grp(circlePts(0,0,r)));});
+    out.push(grp(circlePts(0,0,.06)));
+    out.push(grp(spiralPts(.95*Math.cos(a0),.95*Math.sin(a0),.95,.08,a0+PI,rnd()<.5?1:-1,.3,30)));
+    return out;},
+  cassetteTape:function(rnd){var dx=.42,r=.3,a0=rnd()*P2,out=[];
+    [-1,1].forEach(function(s){out.push(grp(circlePts(s*dx,0,r)));
+      out.push(grp(spiralPts(s*dx,0,.03,r*.85,a0,s>0?1:-1,3.2,70)));});
+    out.push(grp(linePts(-dx,-r*.95,dx,-r*.95)));out.push(grp(linePts(-dx,r*.95,dx,r*.95)));
+    return out;},
+  speakerCone:function(rnd){var a0=rnd()*P2,out=[],rs=[.9,.68,.46,.24],k;
+    rs.forEach(function(r){out.push(grp(circlePts(0,0,r)));});
+    var rays=10;for(k=0;k<rays;k++){var a=a0+k/rays*P2;out.push(grp(linePts(.92*Math.cos(a),.92*Math.sin(a),1.08*Math.cos(a),1.08*Math.sin(a))));}
+    return out;},
+  snailShell:function(rnd){var dir=rnd()<.5?1:-1,a0=rnd()*P2;
+    return [grp(spiralPts(0,0,.02,.92,a0,dir,3.4,160))];},
+  atomOrbit:function(rnd){var a0=rnd()*P2,out=[grp(circlePts(0,0,.07))],tilts=[0,PI/3,-PI/3],k;
+    tilts.forEach(function(tl,i){var pts=circlePts(0,0,.75).map(function(p){var y=p[1]*.36;return [p[0]*Math.cos(tl)-y*Math.sin(tl),p[0]*Math.sin(tl)+y*Math.cos(tl)];});
+      out.push(grp(pts));var a=a0+i*2;out.push(grp(circlePts(.75*Math.cos(a)*Math.cos(tl),.75*Math.cos(a)*Math.sin(tl)+.75*.36*Math.sin(a)*Math.cos(tl)*0+ .27*Math.sin(a),.05)));});
+    return out;},
+  crystalFacet:function(rnd){var a0=rnd()*P2,out=[],rs=[.9,.5],k;
+    rs.forEach(function(r){out.push(grp(circlePts(0,0,r,6)));});
+    for(k=0;k<6;k++){var a=a0+k/6*P2;out.push(grp(linePts(.5*Math.cos(a0+k/6*P2),.5*Math.sin(a0+k/6*P2),.9*Math.cos(a),.9*Math.sin(a))));}
+    return out;},
+  rotaryEngine:function(rnd){var a0=rnd()*P2,out=[grp(circlePts(0,0,.92))],k;
+    var tri=[];for(k=0;k<3;k++){var a=a0+k/3*P2;tri.push([.55*Math.cos(a),.55*Math.sin(a)]);}
+    for(k=0;k<3;k++){var A=tri[k],B=tri[(k+1)%3],mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,
+      ang0=Math.atan2(A[1]-my,A[0]-mx),ang1=Math.atan2(B[1]-my,B[0]-mx);
+      out.push(grp(arcPts(mx,my,.95,ang0,ang1<ang0?ang1+P2:ang1,30)));}
+    return out;},
+  boxerEngine:function(rnd){var a0=rnd()*P2,out=[grp(circlePts(-.4,0,.4)),grp(circlePts(.4,0,.4))],k;
+    for(k=0;k<2;k++){var cx=k?.4:-.4;out.push(grp(linePts(cx-.4,0,cx+.4,0)));}
+    return out;},
+  cloudPuff:function(rnd){var seed=rnd(),out=[],n=5+Math.floor(rnd()*3),k;
+    for(k=0;k<n;k++){var x=-.8+k*(1.6/(n-1)),y=.15*Math.sin(k*1.7+seed*9),r=.22+.12*Math.sin(k*2.3+seed*5);
+      out.push(grp(circlePts(x,y,Math.abs(r)+.14)));}
+    return out;},
+  leafVesica:function(rnd){var a0=rnd()*P2,r=.95;
+    return [grp(circlePts(0,-r*.5,r)),grp(circlePts(0,r*.5,r)),grp(linePts(0,-.85,0,.85))];},
+  honeycombLattice:function(rnd){var a0=rnd()*P2,r=.26,out=[],cen=[[0,0]].concat(ringCenters(6,r*Math.sqrt(3),a0+PI/6));
+    cen.forEach(function(c){out.push(grp(circlePts(c[0],c[1],r,6)));});
+    return out;},
+  starPolygon:function(rnd){var pts=[2,3][Math.floor(rnd()*2)]===2?5:7,skip=2,a0=rnd()*P2,out=[],start=0;
+    var seq=[];for(var i=0;i<pts;i++)seq.push((i*skip)%pts);
+    var poly=[];seq.forEach(function(idx){var a=a0+idx/pts*P2;poly.push([.9*Math.cos(a),.9*Math.sin(a)]);});
+    poly.push(poly[0]);out.push(grp(poly));out.push(grp(circlePts(0,0,.9)));
+    return out;}
+};
+var NAMES=Object.keys(MOTIFS);
+
+/* The Codex's own seven-level chakra/colour/tone axis (§8 of Book II) and its Four
+   Dimensions of Integrated Development, used here as real parameters rather than as
+   seventy-one hand-drawn variants: one theme, genuinely re-coloured and re-animated
+   by the same two tables every time, is the Codex's own "integrate proportions" method. */
+var CHAKRAS=[
+  {name:'Root',    rgb:[255,70,70]},
+  {name:'Sacral',  rgb:[255,150,60]},
+  {name:'Solar',   rgb:[255,220,70]},
+  {name:'Heart',   rgb:[90,255,160]},
+  {name:'Throat',  rgb:[127,216,255]},
+  {name:'ThirdEye',rgb:[120,130,255]},
+  {name:'Crown',   rgb:[200,130,255]}
+];
+var DIMENSIONS={
+  physical: {rotMul:.55, pulseMul:.6,  glowMul:.8,  widthMul:1.25, alphaMul:1.0},
+  emotional:{rotMul:.85, pulseMul:1.8, glowMul:1.1, widthMul:.95,  alphaMul:1.0},
+  mental:   {rotMul:1.5, pulseMul:.5,  glowMul:.75, widthMul:.8,   alphaMul:.95},
+  spiritual:{rotMul:.35, pulseMul:1.1, glowMul:1.6, widthMul:1.0,  alphaMul:1.15}
+};
+var DIM_NAMES=Object.keys(DIMENSIONS);
+
+/* mulberry32: tiny deterministic PRNG so one visit's whole construction (shape, colour,
+   corner and motion) comes from a single random seed, picked fresh per page load. */
+function mulberry32(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);
+  t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
+var seed=(Date.now()^Math.floor(Math.random()*0xffffffff))>>>0;
+var rnd=mulberry32(seed);
+var motifName=NAMES[Math.floor(rnd()*NAMES.length)];
+var groups=MOTIFS[motifName](rnd);
+var chakra=CHAKRAS[Math.floor(rnd()*CHAKRAS.length)];
+var dim=DIMENSIONS[DIM_NAMES[Math.floor(rnd()*DIM_NAMES.length)]];
+var rgb=chakra.rgb;
+/* corner anchor at the Codex's own golden point (38.2% / 61.8% in from the chosen edges) */
+var cornerX=rnd()<.5?.382:.618, cornerY=rnd()<.5?.382:.618;
+var scalePortion=.46+rnd()*.14; /* big: 46%-60% of the shorter side */
+var rotDir=rnd()<.5?1:-1, rotSpeed=(.01+rnd()*.018)*dim.rotMul;
+var pulseAmp=(.02+rnd()*.03)*dim.pulseMul, pulseFreq=.12+rnd()*.18, pulsePhase=rnd()*P2;
+var rot0=rnd()*P2;
+var start=performance.now(),raf=null;
+
+function draw(t){
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
+  var R=Math.min(W,H)*scalePortion;
+  g.save();
+  g.translate(W*cornerX,H*cornerY);
+  var pulse=1+pulseAmp*Math.sin(t*pulseFreq+pulsePhase);
+  g.rotate(rot0+rotDir*rotSpeed*t);g.scale(R*pulse,R*pulse);
+  var a1=(.5*dim.alphaMul).toFixed(3),a2=(.95*dim.alphaMul).toFixed(3);
+  g.lineWidth=(1.1*dim.widthMul)/(R*pulse);
+  g.strokeStyle='rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+a1+')';
+  g.shadowColor='rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+a2+')';
+  g.shadowBlur=(14*dim.glowMul)/(R*pulse);
+  for(var i=0;i<groups.length;i++){
+    var delay=i*.14,reveal=ease((t-delay)/1.6);
+    if(reveal<=0)continue;
+    var pts=groups[i].pts,n=Math.max(2,Math.round(pts.length*Math.min(1,reveal)));
+    g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
+    for(var j=1;j<n;j++)g.lineTo(pts[j][0],pts[j][1]);
+    g.stroke();
+  }
+  g.restore();
+}
+function ease(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+if(reduce){draw(groups.length*.14+1.6);return;}
+function tick(now){
+  if(getComputedStyle(introEl).display==='none'){raf=null;return;}
+  var t=(now-start)/1000;draw(t);raf=requestAnimationFrame(tick);
+}
+raf=requestAnimationFrame(tick);
+})();
