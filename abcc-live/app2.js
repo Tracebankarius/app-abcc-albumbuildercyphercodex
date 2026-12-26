@@ -149,6 +149,10 @@ function refreshForgeGate(){
   renderDonorWall();
   if(!unlocked) probeService();
 }
+// Payment is the only path to the Forge now — no honour-system/self-unlock
+// backdoor, since that undermined the trustworthy-numbers goal. If the
+// payment service isn't reachable, the gate stays shut with a quiet notice
+// instead of letting anyone type a name in and unlock it themselves.
 let serviceLive = null;
 async function probeService(){
   if(serviceLive===null){ const r = await apiCall('pubkey', undefined, 5000); serviceLive = !!(r && r.ok && r.data && r.data.jwk); }
@@ -165,25 +169,6 @@ document.getElementById('payBtn').onclick = async ()=>{
   btn.disabled = false;
   if(r && r.ok && r.data && r.data.url){ location.href = r.data.url; }
   else alert('Could not start the payment page just now. Nothing was charged. Try again in a moment.');
-};
-document.getElementById('gateBmcBtn').onclick = ()=>{
-  window.open('https://buymeacoffee.com/albumbuildz','_blank');
-};
-document.getElementById('unlockForgeBtn').onclick = ()=>{
-  const name = document.getElementById('donorName').value.trim();
-  const typed = document.getElementById('donorAmount').value.trim();
-  if(!name){ alert('Add your name or handle first.'); return; }
-  const amount = typed || (selectedTier==='founder' ? 'AU$33' : 'AU$3.33');
-  const donors = getDonorWall();
-  donors.push({name, amount, tier: selectedTier, ts: Date.now()});
-  saveDonorWall(donors);
-  localStorage.setItem('spindle_forge_unlocked','1');
-  localStorage.setItem('spindle_tier', selectedTier);
-  forceGate = false;
-  document.getElementById('donorName').value='';
-  document.getElementById('donorAmount').value='';
-  refreshForgeGate();
-  alert(selectedTier==='founder' ? 'Welcome, Founder — every CD you press will carry the gold Founders Edition mark.' : 'Thank you — the Forge is unlocked, and you\'re on the wall.');
 };
 document.getElementById('upgradeFounderBtn').onclick = ()=>{
   selectedTier='founder'; forceGate=true;
