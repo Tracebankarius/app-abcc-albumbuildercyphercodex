@@ -373,3 +373,27 @@ body::after{content:"";position:fixed;left:50%;top:50%;width:min(135vmin,980px);
 :root{--phi:1.618;--phi2:2.618;--phi-inv:.618}
 @keyframes geoTurn{0%{transform:translate(-50%,-50%) rotate(0) scale(.92)}50%{transform:translate(-50%,-50%) rotate(90deg) scale(1.12)}100%{transform:translate(-50%,-50%) rotate(180deg) scale(.92)}}
 @media (prefers-reduced-motion:reduce){body::after{animation:none}}
+
+/* ============ geometry/text/edge integration pass ============ */
+/* Keep the shapes out from behind dense text: text panels get a frosted-glass
+   backing so any geometry edging into them stays legible and well-contrasted. */
+.gateCard, .forgeSection, .bookWrap, .contestBlurb, #ledgerList, .donorWall,
+#bp-tracks, #bp-lyrics, #bp-notes, #bp-cover, .settingsList{
+  background:rgba(8,10,20,.52);
+  backdrop-filter:blur(14px) saturate(1.1);
+  -webkit-backdrop-filter:blur(14px) saturate(1.1);
+  position:relative;
+  z-index:2; /* sits above the corner geometry layer (z-index:1) */
+}
+body.light .gateCard, body.light .forgeSection, body.light .bookWrap,
+body.light .contestBlurb, body.light #ledgerList, body.light .donorWall,
+body.light #bp-tracks, body.light #bp-lyrics, body.light #bp-notes,
+body.light #bp-cover, body.light .settingsList{
+  background:rgba(255,255,255,.62);
+}
+/* edge-bleed: the luminescent line work "feeds into" buttons and card borders */
+.btn, .forgeSection, .gateCard, .shelfTile, .bookWrap{
+  box-shadow:0 0 0 1px rgba(63,208,255,.14), 0 0 22px -6px rgba(63,208,255,.35);
+}
+.btn.ghost{box-shadow:0 0 0 1px rgba(63,208,255,.28), 0 0 16px -4px rgba(63,208,255,.4);}
+.gateCard{box-shadow:0 0 0 1px rgba(63,208,255,.3), 0 0 34px -4px rgba(63,208,255,.4);}
