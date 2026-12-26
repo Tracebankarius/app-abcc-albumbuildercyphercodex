@@ -35,6 +35,10 @@
   </div>
 </div>
 
+<div class="geoCorner tl" aria-hidden="true"></div>
+<div class="geoCorner br" aria-hidden="true"></div>
+<div class="geoCorner mid3" aria-hidden="true"></div>
+
 <div class="app" id="app" style="display:none;">
   <header>
     <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 26 DEC 23:31</div></div>
@@ -166,28 +170,23 @@
     <section id="view-forge" class="view" style="display:none;">
       <div class="forgeGate" id="forgeGate">
         <div class="gateCard">
-          <div class="contestKicker">SUPPORT TO UNLOCK</div>
-          <div class="contestTitle" style="font-size:18px;">Pressing your own albums takes a donation</div>
+          <div class="contestKicker">UNLOCK THE FORGE</div>
+          <div class="contestTitle" style="font-size:18px;">Pressing your own albums is a one-time payment</div>
           <p class="contestBlurb">
-            The Forge is where builders press new albums into existence. Choose how you want to
-            join. It's an honor system for now, not a payment check, and your name goes up on
-            the Donor Wall below.
+            The Forge is where builders press new albums into existence. Pick a tier below, pay
+            securely with Stripe, and the Forge unlocks straight away — numbered, trustworthy,
+            no honour system.
           </p>
           <div class="tierPick" id="tierPick">
             <button type="button" class="tierOpt active" data-tier="lifetime"><b>Lifetime · AU$3.33</b><span>Pay once, press albums forever.</span></button>
             <button type="button" class="tierOpt founder" data-tier="founder"><b>★ Founders Edition · AU$33</b><span>Pay once. Gold-trimmed discs and cases, and "Founder" marked on every CD you press.</span></button>
           </div>
-          <div id="payBox" style="display:none;margin-top:12px;">
+          <div id="payBox" style="margin-top:12px;">
             <button class="btn" id="payBtn">Pay securely with Stripe</button>
             <p class="contestBlurb" id="payNote" style="margin-top:8px;font-size:12px;">You'll be taken to Stripe's secure page, then straight back here with your Forge unlocked.</p>
           </div>
-          <div id="honourBox">
-            <button class="btn ghost" id="gateBmcBtn">Buy Me a Coffee</button>
-            <div class="forge" style="margin-top:14px;">
-              <input type="text" id="donorName" placeholder="Your name / handle">
-              <input type="text" id="donorAmount" placeholder="Amount given (optional)">
-              <button class="btn" id="unlockForgeBtn">I've Donated — Unlock the Forge</button>
-            </div>
+          <div id="honourBox" style="display:none;">
+            <p class="contestBlurb" style="margin-top:8px;">Payments are still being connected — check back shortly.</p>
           </div>
         </div>
       </div>
