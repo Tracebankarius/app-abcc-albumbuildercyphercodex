@@ -8,7 +8,10 @@ var cv=document.createElement('canvas');cv.id='geoLive';
 var m='radial-gradient(ellipse at 14% 86%,#000 0%,#000 30%,transparent 62%)';
 cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:.5;-webkit-mask-image:'+m+';mask-image:'+m;
 document.body.appendChild(cv);
-var g=cv.getContext('2d'),W,H,R,PI=Math.PI,P2=PI*2,LOOP=72;
+/* LOOP is a Fibonacci number (89), not 72 — the Codex's own measure, same spine as the
+   8/13/21/34 spacing scale in style.css. The extra rest before the loop restarts reads as
+   the Codex's "stillness/threshold" beat between cycles, not dead air. */
+var g=cv.getContext('2d'),W,H,R,PI=Math.PI,P2=PI*2,LOOP=89;
 function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;R=Math.min(W,H)*.075;}
 size();addEventListener('resize',size);
 var spd=+((location.hash.match(/geo=(\d+)/)||[0,1])[1]);
