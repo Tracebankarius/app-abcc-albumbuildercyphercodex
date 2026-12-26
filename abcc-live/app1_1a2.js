@@ -35,7 +35,10 @@ function renderEmptyState(container, message){
   container.innerHTML = `<div class="emptyState">
     <div class="emptyImgWrap">
       <img class="emptyImgA on" src="${nextArt()}">
-      <img class="emptyImgB" src="">
+      <img class="emptyImgB">
+      <!-- no src attribute at all on the second image: an empty src="" makes some
+           phone browsers try to (re)load the page itself as an image and flash the
+           little broken-picture icon in the corner before JS sets the real src below. -->
     </div>
     <p>${message}</p>
   </div>`;
@@ -61,4 +64,3 @@ const settings = JSON.parse(localStorage.getItem('spindle_settings') || JSON.str
 function saveSettings(){ localStorage.setItem('spindle_settings', JSON.stringify(settings)); }
 function applyDark(){ document.body.classList.toggle('light', !settings.dark); }
 applyDark();
-
