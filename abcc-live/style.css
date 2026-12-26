@@ -380,11 +380,22 @@ body::after{content:"";position:fixed;right:-6vmin;top:-6vmin;left:auto;width:mi
 @media (prefers-reduced-motion:reduce){body::after{animation:none}}
 @media (max-width:480px){body::after{width:44vmin;height:44vmin}}
 
-/* internally luminescent gold/yellow text: a soft self-glow, not just background decoration */
+/* internally luminescent gold/yellow text: a real self-glow, layered so it reads as light
+   coming from inside the letterforms rather than a flat outline. */
 .brandmark, h1, h2, h3, .forgeKicker, .contestTitle, nav button.active,
 .jewel.filled, .donorRow b, .forgeDoorCaption{
-  text-shadow:0 0 6px rgba(232,197,71,.55), 0 0 16px rgba(201,162,39,.35);
+  text-shadow:0 0 4px rgba(255,241,189,.9), 0 0 10px rgba(232,197,71,.85),
+    0 0 22px rgba(232,197,71,.6), 0 0 44px rgba(201,162,39,.4), 0 0 80px rgba(201,162,39,.2);
 }
+/* the blue accent lines (subtitle, build tag) get the same treatment in their own colour */
+.subbrand, .buildTag{
+  text-shadow:0 0 4px rgba(210,245,255,.8), 0 0 12px rgba(63,208,255,.6), 0 0 28px rgba(63,208,255,.35);
+}
+
+/* gateway geometry: the generative sacred-geometry construction on the splash screen.
+   Sits behind #introOverlay's text (z-index:2) and above the intro video, anchored in a
+   randomly chosen corner each visit (see geo.js). Allowed to bleed under the writing. */
+#geoIntro{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;}
 
 /* ============ geometry/text/edge integration pass ============ */
 /* Keep the shapes out from behind dense text: text panels get a frosted-glass
