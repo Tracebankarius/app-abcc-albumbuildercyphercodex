@@ -143,7 +143,7 @@ document.getElementById('downloadAlbumBtn').onclick = ()=>{
         infoText += 'Lyrics:\n';
         album.lyrics.forEach((l,i)=>{ if(l) infoText += `\nTrack ${i+1}:\n${l}\n`; });
       }
-      infoText += `\n~∆lbumCrɛ∆t○r€yphɛr€○dɛx~ — pressed with Album Builder Cypher Codex`;
+      infoText += `\n~∆lbumβuildɛr€yphɛr€○dɛx~ — pressed with Album Builder Cypher Codex`;
       zip.file('album-info.txt', infoText);
       const content = await zip.generateAsync({type:'blob'});
       const url = URL.createObjectURL(content);
@@ -157,4 +157,3 @@ document.getElementById('downloadAlbumBtn').onclick = ()=>{
     }
   });
 };
-
