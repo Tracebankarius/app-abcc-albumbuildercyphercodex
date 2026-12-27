@@ -71,8 +71,42 @@ async function apiCall(path, body, ms){
     const res = await fetch('/api/'+path, body===undefined ? {signal:ctl.signal} :
       {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body), signal:ctl.signal});
     const data = await res.json().catch(()=>null);
+    if(res.status===423 && data && data.blocked && path!=='appeal'){
+      try{ showAppealOverlay(data.appealPrefill); }catch(e){}
+    }
     return {ok:res.ok, status:res.status, data};
   }catch(e){ return null; } finally{ clearTimeout(t); }
+}
+/* ================= LOCKOUT APPEAL =================
+   Shown when the server blocks this IP after an unauthorized change attempt
+   (see lib/core.mjs). No code touches the visitor's machine — this is just
+   a message form, pre-filled with Red's own line, so they can explain
+   themselves. Only Red can lift a lockout. */
+function showAppealOverlay(prefill){
+  if(document.getElementById('appealOverlay')) return;
+  const ov = document.createElement('div');
+  ov.id='appealOverlay';
+  ov.style.cssText='position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:24px;';
+  ov.innerHTML = `<div style="max-width:380px;width:100%;border:1px solid #2e4a5c;border-radius:16px;padding:20px;background:rgba(8,10,20,.92);color:#bfeeff;">
+    <h3 style="margin:0 0 10px;color:#bfeeff;">Access locked</h3>
+    <p style="font-size:13px;opacity:.85;line-height:1.5;margin:0 0 10px;">Your address has been locked out after an attempt to change something here without permission. Only the site owner can lift a lockout — you're welcome to explain yourself below.</p>
+    <input id="appealEmail" type="text" placeholder="Your email" style="width:100%;margin-bottom:6px;padding:8px;border-radius:6px;border:1px solid #2e4a5c;background:#111;color:#bfeeff;font:inherit;">
+    <textarea id="appealMsg" rows="5" style="width:100%;padding:8px;border-radius:6px;border:1px solid #2e4a5c;background:#111;color:#bfeeff;font:inherit;">${prefill||''}</textarea>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+      <button id="appealCancel" style="background:none;border:1px solid #2e4a5c;color:#6f9cb5;border-radius:8px;padding:8px 14px;cursor:pointer;">Close</button>
+      <button id="appealSend" style="background:linear-gradient(145deg,#3fd0ff,#1d6f8c);border:none;color:#06060a;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;">Send</button>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  document.getElementById('appealCancel').onclick = ()=> ov.remove();
+  document.getElementById('appealSend').onclick = async ()=>{
+    const email = document.getElementById('appealEmail').value.trim();
+    const message = document.getElementById('appealMsg').value.trim();
+    if(!message){ alert('Add a message first.'); return; }
+    await apiCall('appeal', { email, message }, 9000);
+    ov.innerHTML = '<div style="color:#bfeeff;text-align:center;padding:30px;">Sent. Only the site owner can lift a lockout.</div>';
+    setTimeout(()=>ov.remove(), 3500);
+  };
 }
 async function getServiceKey(){
   try{
