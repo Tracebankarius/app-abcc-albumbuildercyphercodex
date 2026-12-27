@@ -166,6 +166,47 @@ function hslToHex(h, s, l){
   const toHex = x => Math.round(255*x).toString(16).padStart(2,'0');
   return '#'+toHex(f(0))+toHex(f(8))+toHex(f(4));
 }
+// A general's-rank style star, per Red's spec: five points, a line from each
+// tip to the center, shaded on one side for a metallic look, with a small
+// sparkle. The shading angle and sparkle position are seeded from the
+// member's own license, so every star on their albums looks the same to each
+// other but different from everyone else's — and it's permanent, since the
+// license never changes once issued.
+function hashSeed(str){
+  let h = 0;
+  for(let i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i)) | 0; }
+  return Math.abs(h);
+}
+function starSVG(color, seed, size){
+  size = size || 22;
+  const cx=50, cy=50, R=46, r=18;
+  const pts = [];
+  for(let i=0;i<10;i++){
+    const ang = (Math.PI/5)*i - Math.PI/2;
+    const rad = i%2===0 ? R : r;
+    pts.push([cx+rad*Math.cos(ang), cy+rad*Math.sin(ang)]);
+  }
+  const outerPts = pts.filter((_,i)=>i%2===0);
+  const path = 'M'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join('L')+'Z';
+  const lines = outerPts.map(p=>`<line x1="${cx}" y1="${cy}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="rgba(0,0,0,.35)" stroke-width="1"/>`).join('');
+  const shadeAngle = seed % 360;
+  const sparkleX = 28 + (seed % 44);
+  const sparkleY = 18 + ((seed >> 3) % 34);
+  const gradId = 'starGrad' + seed + '_' + Math.random().toString(36).slice(2,7);
+  const isGold = color === '#e8c547';
+  const dark = isGold ? '#8a6d1d' : '#6c7579';
+  const light = isGold ? '#fff3c4' : '#f4f8fa';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" style="overflow:visible;flex:none;">
+    <defs><linearGradient id="${gradId}" gradientTransform="rotate(${shadeAngle})">
+      <stop offset="0%" stop-color="${light}"/><stop offset="55%" stop-color="${color}"/><stop offset="100%" stop-color="${dark}"/>
+    </linearGradient></defs>
+    <path d="${path}" fill="url(#${gradId})" stroke="rgba(0,0,0,.4)" stroke-width="1"/>
+    ${lines}
+    <circle cx="${sparkleX}" cy="${sparkleY}" r="2.4" fill="#fff" opacity="0.9"/>
+    <line x1="${sparkleX-5}" y1="${sparkleY}" x2="${sparkleX+5}" y2="${sparkleY}" stroke="#fff" stroke-width="0.8" opacity="0.7"/>
+    <line x1="${sparkleX}" y1="${sparkleY-5}" x2="${sparkleX}" y2="${sparkleY+5}" stroke="#fff" stroke-width="0.8" opacity="0.7"/>
+  </svg>`;
+}
 async function showCoverPipOverlay(welcomeMsg){
   const lic = localStorage.getItem('spindle_license'); if(!lic) return;
   if(document.getElementById('coverPipOverlay')) return;
@@ -173,15 +214,18 @@ async function showCoverPipOverlay(welcomeMsg){
   if(!r || !r.ok || !r.data){ alert(welcomeMsg); return; }
   const info = r.data;
   const starColor = info.stars.color === 'gold' ? '#e8c547' : (info.stars.color === 'silver' ? '#cfd8dc' : '#888');
+  const starSeed = hashSeed(lic);
   const runeChar = info.rune != null ? String.fromCharCode(info.rune) : '';
 
   function preview(main, shadow, glow){
     const g = Math.max(10, Math.min(100, glow));
+    const starsHtml = info.stars.count > 0
+      ? `<div style="display:flex;gap:3px;filter:drop-shadow(0 0 ${4+g*0.15}px ${shadow});">${Array.from({length:info.stars.count}).map(()=>starSVG(starColor, starSeed)).join('')}</div>`
+      : '';
     return `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;">`
       + (runeChar ? `<div style="font-family:'Noto Sans Runic',serif;font-size:40px;line-height:1;color:${main};
           text-shadow:0 0 6px ${shadow}, 0 0 ${8+g*0.3}px ${shadow}, 0 0 ${16+g*0.6}px ${main};">${runeChar}</div>` : '')
-      + (info.stars.count > 0 ? `<div style="font-size:20px;line-height:1.1;letter-spacing:2px;color:${starColor};
-          text-shadow:0 0 6px ${shadow}, 0 0 ${8+g*0.3}px ${shadow};">${'★'.repeat(info.stars.count)}</div>` : '')
+      + starsHtml
       + `</div>`;
   }
 
@@ -849,3 +893,4 @@ document.addEventListener('click', (e)=>{
   const label = b.dataset.view ? ('nav:'+b.dataset.view) : (b.id ? ('click:'+b.id) : 'click:button');
   track(label);
 });
+
