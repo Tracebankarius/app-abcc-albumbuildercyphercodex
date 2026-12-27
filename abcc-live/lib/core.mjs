@@ -245,13 +245,28 @@ async function blockIP(store, ip, reason) {
 async function unblockIP(store, ip) {
   await store.put('blocked:' + ip, { active: false, ts: Date.now() });
 }
+// "Clear" is separate from "unblock": Red can silence the dashboard's red
+// alert for an incident without letting the IP back in. Nothing is ever
+// deleted — the record just gets an acknowledged flag, so the history stays
+// stored permanently either way.
+async function acknowledgeBlock(store, ip) {
+  const rec = await store.get('blocked:' + ip);
+  if (!rec) return null;
+  const v = { ...rec.value, acknowledged: true, acknowledgedAt: Date.now() };
+  await store.put('blocked:' + ip, v, { ifMatch: rec.etag });
+  return v;
+}
 async function listBlocks(store) {
   const idx = await store.get('blocked:index');
   const ips = idx ? idx.value.ips : [];
+  // Pull in any appeal message(s) submitted from the same IP, so Red sees any
+  // way the person tried to contact him alongside the block itself.
+  const appealsRec = await store.get('appeals');
+  const appeals = appealsRec ? appealsRec.value.list : [];
   const out = [];
   for (const ip of ips) {
     const rec = await store.get('blocked:' + ip);
-    if (rec) out.push({ ip, ...rec.value });
+    if (rec) out.push({ ip, ...rec.value, appeals: appeals.filter(a => a.ip === ip) });
   }
   return out.sort((a, b) => b.ts - a.ts);
 }
@@ -360,7 +375,7 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
     try {
       // A previously-locked IP gets the same blocked response from every route
       // except the appeal message itself and Red's own dev-only recovery routes.
-      if (clientIp && !['appeal', 'dev-appeals', 'dev-unblock', 'dev-blocks'].includes(route) && await isBlocked(store, clientIp)) {
+      if (clientIp && !['appeal', 'dev-appeals', 'dev-unblock', 'dev-blocks', 'dev-blocks-ack'].includes(route) && await isBlocked(store, clientIp)) {
         return json({ blocked: true, appealPrefill: APPEAL_PREFILL }, 423);
       }
 
@@ -589,6 +604,16 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
         const blocks = await listBlocks(store);
         return json({ blocks, activeCount: blocks.filter(b => b.active).length });
+      }
+      // ----- Red-only: clear the dashboard's red alert for one incident
+      // without lifting the lockout itself; nothing is deleted. -----
+      if (req.method === 'POST' && route === 'dev-blocks-ack') {
+        const { u, p, ip } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!ip) return json({ error: 'missing ip' }, 400);
+        const rec = await acknowledgeBlock(store, ip);
+        if (!rec) return json({ error: 'unknown ip' }, 404);
+        return json({ ok: true });
       }
 
       return json({ error: 'not found' }, 404);
