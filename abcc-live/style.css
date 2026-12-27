@@ -394,6 +394,21 @@ body::after{content:"";position:fixed;right:-6vmin;top:-6vmin;left:auto;width:mi
 @media (prefers-reduced-motion:reduce){body::after{animation:none}}
 @media (max-width:480px){body::after{width:44vmin;height:44vmin}}
 
+/* crystal formations: angular facet line-art, opposite corner from the flower
+   of life above, same luminescent-blue-only rule, drawn as pure line work
+   (no fill) so it reads as crystal edges rather than solid shapes. Purely
+   decorative — sits in the same layer as the flower of life, behind the
+   frosted text panels. */
+body::before{content:"";position:fixed;left:-8vmin;bottom:-8vmin;right:auto;top:auto;
+  width:min(52vmin,420px);height:min(52vmin,420px);pointer-events:none;z-index:1;opacity:.14;
+  background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22%3E%3Cg fill=%22none%22 stroke=%22%237fd8ff%22 stroke-width=%22.6%22%3E%3Cpolygon points=%2260,20 90,10 110,30 100,70 70,80 45,55%22/%3E%3Cpolygon points=%2260,20 70,80%22/%3E%3Cpolygon points=%2290,10 100,70%22/%3E%3Cpolygon points=%22110,30 45,55%22/%3E%3Cpolygon points=%22130,90 165,80 185,105 175,145 145,155 120,125 130,90%22/%3E%3Cpolygon points=%22130,90 120,125%22/%3E%3Cpolygon points=%22165,80 175,145%22/%3E%3Cpolygon points=%22185,105 145,155%22/%3E%3Cpolygon points=%2225,120 55,110 72,135 60,170 30,178 10,150 25,120%22/%3E%3Cpolygon points=%2225,120 60,170%22/%3E%3Cpolygon points=%2255,110 30,178%22/%3E%3Cpolygon points=%2272,135 10,150%22/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+  animation:crystalDrift 110s ease-in-out infinite;
+  -webkit-mask-image:radial-gradient(circle at 38.2% 38.2%,#000 0,#000 70%,transparent 100%);
+  mask-image:radial-gradient(circle at 38.2% 38.2%,#000 0,#000 70%,transparent 100%)}
+@keyframes crystalDrift{0%{transform:rotate(0) scale(.9)}50%{transform:rotate(-70deg) scale(1.1)}100%{transform:rotate(-140deg) scale(.9)}}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+@media (max-width:480px){body::before{width:40vmin;height:40vmin}}
+
 /* internally luminescent gold/yellow text: a real self-glow, layered so it reads as light
    coming from inside the letterforms rather than a flat outline. */
 .brandmark, h1, h2, h3, .forgeKicker, .contestTitle, nav button.active,
