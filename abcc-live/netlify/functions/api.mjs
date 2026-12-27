@@ -6,7 +6,7 @@ import { makeApi, netlifyStore, realStripe } from '../../lib/core.mjs';
 
 export const config = { path: '/api/*' };
 
-export default async (req) => {
+export default async (req, context) => {
   const secret = process.env.STRIPE_SECRET_KEY;
   const missing = async () => { throw new Error('Stripe key not set'); };
   const api = makeApi({
@@ -15,5 +15,6 @@ export default async (req) => {
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
     siteUrl: process.env.URL || '',
   });
-  return api.handle(req);
+  const clientIp = context?.ip || req.headers.get('x-nf-client-connection-ip') || '';
+  return api.handle(req, clientIp);
 };
