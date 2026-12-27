@@ -834,9 +834,17 @@ async function openDevDashboard(u, p){
     const r = await devPost('dev-analytics', u, p);
     const box = document.getElementById('devAnalytics');
     if(!r || !r.ok || !r.data){ box.textContent = 'Could not load.'; return; }
-    const { totalEvents, uniqueVisitors, byEvent } = r.data;
-    box.innerHTML = devRow('Total events logged', totalEvents) + devRow('Unique visitor IPs', uniqueVisitors)
-      + Object.entries(byEvent||{}).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([k,v]) => devRow(esc(k), v)).join('');
+    const { totalEvents, uniqueVisitors, uniqueSessions, byEvent, byPath, byReferrer, byUA } = r.data;
+    const section = (title, obj, n) => {
+      const entries = Object.entries(obj||{}).sort((a,b)=>b[1]-a[1]).slice(0, n||10);
+      if(!entries.length) return '';
+      return `<div style="margin-top:10px;font-size:11px;opacity:.75;">${title}</div>` + entries.map(([k,v]) => devRow(esc(k)||'(none)', v)).join('');
+    };
+    box.innerHTML = devRow('Total events logged', totalEvents) + devRow('Unique visitor IPs', uniqueVisitors) + devRow('Unique sessions', uniqueSessions)
+      + section('By event', byEvent, 15)
+      + section('By page', byPath, 10)
+      + section('By referrer', byReferrer, 10)
+      + section('By browser/device', byUA, 10);
   }
   async function refreshSecurity(){
     const r = await devPost('dev-blocks', u, p);
@@ -958,11 +966,34 @@ document.addEventListener('keydown', (e)=>{
 })();
 
 /* ================= LIGHTWEIGHT ANALYTICS =================
-   Fire-and-forget: every nav click and every button press logs one event
-   (name + current path + server-side IP). Never blocks the UI — if it fails,
-   nothing happens and nothing is retried. */
+   Fire-and-forget: every nav click and every button press logs one event.
+   Red's call: capture everything that could plausibly be useful later, so
+   each event also carries the browser/UA, language, timezone, screen and
+   viewport size, where they came from (referrer), their tier if they're a
+   member, and a per-browser session id (so separate clicks can be grouped
+   back into one visit later) — never blocks the UI, and never retried if a
+   send fails. */
+function getSessionId(){
+  try{
+    let id = localStorage.getItem('spindle_session_id');
+    if(!id){ id = (crypto.randomUUID ? crypto.randomUUID() : (Date.now()+'-'+Math.random().toString(36).slice(2))); localStorage.setItem('spindle_session_id', id); }
+    return id;
+  }catch(e){ return ''; }
+}
 function track(eventName){
-  try{ apiCall('track', { event: eventName, path: location.pathname }, 4000); }catch(e){}
+  try{
+    const meta = {
+      ua: navigator.userAgent || '',
+      referrer: document.referrer || '',
+      lang: navigator.language || '',
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+      screen: (screen.width||'')+'x'+(screen.height||''),
+      viewport: (window.innerWidth||'')+'x'+(window.innerHeight||''),
+      sessionId: getSessionId(),
+      tier: localStorage.getItem('spindle_tier') || '',
+    };
+    apiCall('track', { event: eventName, path: location.pathname, meta }, 4000);
+  }catch(e){}
 }
 track('page_view');
 document.addEventListener('click', (e)=>{
