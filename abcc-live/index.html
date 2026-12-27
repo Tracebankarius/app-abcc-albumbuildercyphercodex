@@ -1,419 +1,422 @@
-&lt;!DOCTYPE html>
-&lt;html lang="en">
-&lt;head>
-&lt;meta charset="UTF-8">
-&lt;meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-&lt;meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-&lt;meta http-equiv="Pragma" content="no-cache">
-&lt;meta http-equiv="Expires" content="0">
-&lt;title>~∆lbumβuildɛr€yphɛr€○dɛx~&lt;/title>
-&lt;script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js">&lt;/script>
-&lt;link rel="icon" href="assets/img/art01.jpg">
-&lt;link rel="stylesheet" href="style.css">
-&lt;link rel="stylesheet" href="geo.css">
-&lt;/head>
-&lt;body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>~∆lbumβuildɛr€yphɛr€○dɛx~</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link rel="icon" href="assets/img/art01.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Runic&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="geo.css">
+</head>
+<body>
 
-&lt;div class="bgLayer on" id="bgA">&lt;/div>
-&lt;div class="bgLayer" id="bgB">&lt;/div>
+<div class="bgLayer on" id="bgA"></div>
+<div class="bgLayer" id="bgB"></div>
 
-&lt;div id="promoOverlay" class="promoOverlay">
-  &lt;video id="promoVideo" src="assets/video/promo.mp4" muted autoplay playsinline>&lt;/video>
-  &lt;button class="promoSkip" id="promoSkip">Skip ✕&lt;/button>
-&lt;/div>
+<div id="promoOverlay" class="promoOverlay">
+  <video id="promoVideo" src="assets/video/promo.mp4" muted autoplay playsinline></video>
+  <button class="promoSkip" id="promoSkip">Skip ✕</button>
+</div>
 
-&lt;div id="intro">
-  &lt;video id="introVideo" muted autoplay playsinline loop>&lt;/video>
-  &lt;div id="introOverlay">
-    &lt;div class="brandmark">~∆lbumβuildɛr€yphɛr€○dɛx~&lt;/div>
-    &lt;div class="subbrand">Discographies OF Dreams&lt;/div>
-    &lt;div class="introBtns">
-      &lt;button class="btn" id="btnSignIn">Sign In&lt;/button>
-      &lt;button class="btn ghost" id="btnGuest">Continue as Guest&lt;/button>
-    &lt;/div>
-    &lt;div class="buildTag">BUILD 26 DEC 23:31&lt;/div>
-  &lt;/div>
-&lt;/div>
+<div id="intro">
+  <video id="introVideo" muted autoplay playsinline loop></video>
+  <div id="introOverlay">
+    <div class="brandmark">~∆lbumβuildɛr€yphɛr€○dɛx~</div>
+    <div class="subbrand">Discographies OF Dreams</div>
+    <div class="introBtns">
+      <button class="btn" id="btnSignIn">Sign In</button>
+      <button class="btn ghost" id="btnGuest">Continue as Guest</button>
+    </div>
+    <div class="buildTag">BUILD 26 DEC 23:31</div>
+  </div>
+</div>
 
-&lt;div class="geoCorner tl" aria-hidden="true">&lt;/div>
-&lt;div class="geoCorner br" aria-hidden="true">&lt;/div>
-&lt;div class="geoCorner mid3" aria-hidden="true">&lt;/div>
+<div class="geoCorner tl" aria-hidden="true"></div>
+<div class="geoCorner br" aria-hidden="true"></div>
+<div class="geoCorner mid3" aria-hidden="true"></div>
 
-&lt;div class="app" id="app" style="display:none;">
-  &lt;header>
-    &lt;div class="brandWrap">&lt;div class="brandmark" id="brandTap">~∆B€€°~&lt;/div>&lt;div class="buildTag">BUILD 26 DEC 23:31&lt;/div>&lt;/div>
-    &lt;nav id="navRoot" class="navRoot">
-      &lt;button class="branchBtn" data-branch="listen">Listen&lt;/button>
-      &lt;button class="branchBtn" data-branch="build">Build&lt;/button>
-      &lt;button class="branchBtn" data-branch="explore">Explore&lt;/button>
-      &lt;button class="branchBtn" data-branch="you">You&lt;/button>
-    &lt;/nav>
-    &lt;nav id="navSub" class="navSub" style="display:none;">
-      &lt;button id="navBack" class="navBack">‹&lt;/button>
-      &lt;button data-view="player" class="navbtn active">Player&lt;/button>
-      &lt;button data-view="shelf" class="navbtn">Shelf&lt;/button>
-      &lt;button data-view="chart" class="navbtn">Chart&lt;/button>
-      &lt;button data-view="ledger" class="navbtn">Ledger&lt;/button>
-      &lt;button data-view="forge" class="navbtn">Forge&lt;/button>
-      &lt;button data-view="settings" class="navbtn">Settings&lt;/button>
-      &lt;button data-view="contest" class="navbtn">Contest&lt;/button>
-      &lt;button data-view="forums" class="navbtn">Forums&lt;/button>
-    &lt;/nav>
-  &lt;/header>
+<div class="app" id="app" style="display:none;">
+  <header>
+    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 26 DEC 23:31</div></div>
+    <nav id="navRoot" class="navRoot">
+      <button class="branchBtn" data-branch="listen">Listen</button>
+      <button class="branchBtn" data-branch="build">Build</button>
+      <button class="branchBtn" data-branch="explore">Explore</button>
+      <button class="branchBtn" data-branch="you">You</button>
+    </nav>
+    <nav id="navSub" class="navSub" style="display:none;">
+      <button id="navBack" class="navBack">‹</button>
+      <button data-view="player" class="navbtn active">Player</button>
+      <button data-view="shelf" class="navbtn">Shelf</button>
+      <button data-view="chart" class="navbtn">Chart</button>
+      <button data-view="ledger" class="navbtn">Ledger</button>
+      <button data-view="forge" class="navbtn">Forge</button>
+      <button data-view="settings" class="navbtn">Settings</button>
+      <button data-view="contest" class="navbtn">Contest</button>
+      <button data-view="forums" class="navbtn">Forums</button>
+    </nav>
+  </header>
 
-  &lt;main>
-    &lt;section id="view-player" class="view">
-      &lt;div class="player">
-        &lt;div class="plaque" id="plaque" style="display:none;">
-          &lt;div class="plaqueRow">&lt;span>№&lt;/span>&lt;div class="tube">&lt;b id="pq-build">—&lt;/b>&lt;/div>&lt;label>build&lt;/label>&lt;/div>
-          &lt;div class="plaqueRow">&lt;span>©&lt;/span>&lt;div class="tube">&lt;b id="pq-copy">—&lt;/b>&lt;/div>&lt;label>copy&lt;/label>&lt;/div>
-          &lt;div class="plaqueRow">&lt;span>⏳&lt;/span>&lt;div class="tube">&lt;b id="pq-age">—&lt;/b>&lt;/div>&lt;label>months old&lt;/label>&lt;/div>
-          &lt;div class="plaqueRow">&lt;span>%&lt;/span>&lt;div class="tube">&lt;b id="pq-week">—&lt;/b>&lt;/div>&lt;label>of week&lt;/label>&lt;/div>
-        &lt;/div>
-        &lt;div class="artistBadge" id="artistBadge" style="display:none;">&lt;/div>
-        &lt;div id="missingBanner" class="missingBanner" style="display:none;">&lt;/div>
-        &lt;div id="foundBanner" class="foundBanner" style="display:none;">&lt;/div>
-        &lt;div class="founderRibbon" id="founderRibbon">★ FOUNDERS EDITION · FOUNDER ★&lt;/div>
-        &lt;div class="discWrap" id="discWrap">
-          &lt;div class="disc" id="disc">&lt;/div>
-        &lt;/div>
-        &lt;div class="lcd" id="lcd">00:00&lt;/div>
-        &lt;div class="controls">
-          &lt;button id="prevBtn">⏮&lt;/button>
-          &lt;button id="playBtn">▶&lt;/button>
-          &lt;button id="nextBtn">⏭&lt;/button>
-        &lt;/div>
-        &lt;div id="nowPlaying" style="opacity:.75;font-size:13px;">Nothing loaded — visit the Shelf&lt;/div>
-        &lt;div class="playerActions" id="playerActions" style="display:none;">
-          &lt;button class="btn ghost" id="openBookBtn">Open as Book&lt;/button>
-          &lt;button class="btn ghost" id="copyDiscBtn">Press a Copy&lt;/button>
-          &lt;button class="btn ghost" id="submitCoverBtn">Submit Cover to Contest&lt;/button>
-          &lt;button class="btn ghost" id="downloadAlbumBtn">Download Album&lt;/button>
-          &lt;button class="btn ghost" id="watchVideoBtn" style="display:none;">▶ Watch Music Video&lt;/button>
-        &lt;/div>
-        &lt;div class="playerCoverPanel" id="playerCoverPanel" style="display:none;">
-          &lt;img id="playerCoverImg" alt="cover art">
-        &lt;/div>
-        &lt;button class="shelfShortcut" id="shelfShortcutBtn">
-          &lt;span class="shelfIc" aria-hidden="true">&lt;/span> Album Storage
-        &lt;/button>
-      &lt;/div>
-    &lt;/section>
+  <main>
+    <section id="view-player" class="view">
+      <div class="player">
+        <div class="plaque" id="plaque" style="display:none;">
+          <div class="plaqueRow"><span>№</span><div class="tube"><b id="pq-build">—</b></div><label>build</label></div>
+          <div class="plaqueRow"><span>©</span><div class="tube"><b id="pq-copy">—</b></div><label>copy</label></div>
+          <div class="plaqueRow"><span>⏳</span><div class="tube"><b id="pq-age">—</b></div><label>months old</label></div>
+          <div class="plaqueRow"><span>%</span><div class="tube"><b id="pq-week">—</b></div><label>of week</label></div>
+        </div>
+        <div class="artistBadge" id="artistBadge" style="display:none;"></div>
+        <div id="missingBanner" class="missingBanner" style="display:none;"></div>
+        <div id="foundBanner" class="foundBanner" style="display:none;"></div>
+        <div class="founderRibbon" id="founderRibbon">★ FOUNDERS EDITION · FOUNDER ★</div>
+        <div class="discWrap" id="discWrap">
+          <div class="disc" id="disc"></div>
+        </div>
+        <div class="lcd" id="lcd">00:00</div>
+        <div class="controls">
+          <button id="prevBtn">⏮</button>
+          <button id="playBtn">▶</button>
+          <button id="nextBtn">⏭</button>
+        </div>
+        <div id="nowPlaying" style="opacity:.75;font-size:13px;">Nothing loaded — visit the Shelf</div>
+        <div class="playerActions" id="playerActions" style="display:none;">
+          <button class="btn ghost" id="openBookBtn">Open as Book</button>
+          <button class="btn ghost" id="copyDiscBtn">Press a Copy</button>
+          <button class="btn ghost" id="submitCoverBtn">Submit Cover to Contest</button>
+          <button class="btn ghost" id="downloadAlbumBtn">Download Album</button>
+          <button class="btn ghost" id="watchVideoBtn" style="display:none;">▶ Watch Music Video</button>
+        </div>
+        <div class="playerCoverPanel" id="playerCoverPanel" style="display:none;">
+          <img id="playerCoverImg" alt="cover art">
+        </div>
+        <button class="shelfShortcut" id="shelfShortcutBtn">
+          <span class="shelfIc" aria-hidden="true"></span> Album Storage
+        </button>
+      </div>
+    </section>
 
-    &lt;section id="view-chart" class="view" style="display:none;">
-      &lt;label class="h" style="display:block;margin-bottom:6px;">Charter — 3 tiers of 120&lt;/label>
-      &lt;p style="font-size:12px;opacity:.7;max-width:480px;margin:0 auto 12px;">
+    <section id="view-chart" class="view" style="display:none;">
+      <label class="h" style="display:block;margin-bottom:6px;">Charter — 3 tiers of 120</label>
+      <p style="font-size:12px;opacity:.7;max-width:480px;margin:0 auto 12px;">
         Every filled pixel is a produced album. Empty pixels aren't necessarily unmade — some may
         have been pressed once by someone who never synced or shared before losing the device,
         moving on, or passing away. There's no way to tell "not yet made" from "made once and lost"
         from the outside. That uncertainty is part of what makes a filled slot worth something.
-      &lt;/p>
-      &lt;div class="tierTabs">
-        &lt;button class="tierTabBtn active" data-tier="0">Tier I · 1–120&lt;/button>
-        &lt;button class="tierTabBtn" data-tier="1">Tier II · 121–240&lt;/button>
-        &lt;button class="tierTabBtn" data-tier="2">Tier III · 241–360&lt;/button>
-      &lt;/div>
-      &lt;div class="pixelGrid" id="pixelGrid">&lt;/div>
-      &lt;div class="chartLegend">
-        &lt;span>&lt;i class="dot filled">&lt;/i> pressed by you&lt;/span>
-        &lt;span>&lt;i class="dot synced">&lt;/i> pressed by someone else, synced in&lt;/span>
-        &lt;span>&lt;i class="dot empty">&lt;/i> unclaimed / unknown&lt;/span>
-      &lt;/div>
+      </p>
+      <div class="tierTabs">
+        <button class="tierTabBtn active" data-tier="0">Tier I · 1–120</button>
+        <button class="tierTabBtn" data-tier="1">Tier II · 121–240</button>
+        <button class="tierTabBtn" data-tier="2">Tier III · 241–360</button>
+      </div>
+      <div class="pixelGrid" id="pixelGrid"></div>
+      <div class="chartLegend">
+        <span><i class="dot filled"></i> pressed by you</span>
+        <span><i class="dot synced"></i> pressed by someone else, synced in</span>
+        <span><i class="dot empty"></i> unclaimed / unknown</span>
+      </div>
 
-      &lt;div class="syncPanel">
-        &lt;label class="h">Contact Sync&lt;/label>
-        &lt;p style="font-size:12px;opacity:.75;">
+      <div class="syncPanel">
+        <label class="h">Contact Sync</label>
+        <p style="font-size:12px;opacity:.75;">
           When you meet another builder, exchange chart files so your Charters update each other.
-        &lt;/p>
-        &lt;div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-          &lt;button class="btn ghost" id="exportChartBtn">Export My Chart&lt;/button>
-          &lt;button class="btn ghost" id="importChartBtn">Import Their Chart&lt;/button>
-        &lt;/div>
-        &lt;input type="file" id="importChartFile" accept="application/json" style="display:none;">
-      &lt;/div>
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+          <button class="btn ghost" id="exportChartBtn">Export My Chart</button>
+          <button class="btn ghost" id="importChartBtn">Import Their Chart</button>
+        </div>
+        <input type="file" id="importChartFile" accept="application/json" style="display:none;">
+      </div>
 
-      &lt;label class="h" style="display:block;margin:20px 0 10px;">Log entries (for the public log)&lt;/label>
-      &lt;div class="chartList" id="chartList">&lt;/div>
-    &lt;/section>
+      <label class="h" style="display:block;margin:20px 0 10px;">Log entries (for the public log)</label>
+      <div class="chartList" id="chartList"></div>
+    </section>
 
-    &lt;section id="view-ledger" class="view" style="display:none;">
-      &lt;label class="h" style="display:block;margin-bottom:6px;">Production Ledger&lt;/label>
-      &lt;p style="font-size:12px;opacity:.7;max-width:480px;margin:0 auto 14px;">
+    <section id="view-ledger" class="view" style="display:none;">
+      <label class="h" style="display:block;margin-bottom:6px;">Production Ledger</label>
+      <p style="font-size:12px;opacity:.7;max-width:480px;margin:0 auto 14px;">
         Every album is hashed the second it's produced, each entry locked to the one before it.
         This is a local chain of custody, not a public blockchain — but nothing in it can be
         quietly rewritten without breaking the chain.
-      &lt;/p>
-      &lt;div id="ledgerStatus">&lt;/div>
-      &lt;button class="btn ghost" id="verifyChainBtn" style="display:block;margin:0 auto 14px;">Verify Chain&lt;/button>
-      &lt;div class="ledgerList" id="ledgerList" style="display:flex;flex-direction:column;gap:8px;max-width:520px;margin:0 auto;">&lt;/div>
-    &lt;/section>
+      </p>
+      <div id="ledgerStatus"></div>
+      <button class="btn ghost" id="verifyChainBtn" style="display:block;margin:0 auto 14px;">Verify Chain</button>
+      <div class="ledgerList" id="ledgerList" style="display:flex;flex-direction:column;gap:8px;max-width:520px;margin:0 auto;"></div>
+    </section>
 
-    &lt;div id="bookModal" class="bookModal">
-      &lt;div class="bookInner">
-        &lt;button class="btn ghost bookClose" id="bookClose">Close Book&lt;/button>
-        &lt;div class="bookTabs">
-          &lt;button class="bookTabBtn active" data-page="cover">Cover&lt;/button>
-          &lt;button class="bookTabBtn" data-page="tracks">Tracklist&lt;/button>
-          &lt;button class="bookTabBtn" data-page="lyrics">Lyrics&lt;/button>
-          &lt;button class="bookTabBtn" data-page="notes">Mythology&lt;/button>
-        &lt;/div>
-        &lt;div class="bookPage" id="bp-cover">&lt;/div>
-        &lt;div class="bookPage" id="bp-tracks" style="display:none;">&lt;/div>
-        &lt;div class="bookPage" id="bp-lyrics" style="display:none;">&lt;/div>
-        &lt;div class="bookPage" id="bp-notes" style="display:none;">&lt;/div>
-      &lt;/div>
-    &lt;/div>
+    <div id="bookModal" class="bookModal">
+      <div class="bookInner">
+        <button class="btn ghost bookClose" id="bookClose">Close Book</button>
+        <div class="bookTabs">
+          <button class="bookTabBtn active" data-page="cover">Cover</button>
+          <button class="bookTabBtn" data-page="tracks">Tracklist</button>
+          <button class="bookTabBtn" data-page="lyrics">Lyrics</button>
+          <button class="bookTabBtn" data-page="notes">Mythology</button>
+        </div>
+        <div class="bookPage" id="bp-cover"></div>
+        <div class="bookPage" id="bp-tracks" style="display:none;"></div>
+        <div class="bookPage" id="bp-lyrics" style="display:none;"></div>
+        <div class="bookPage" id="bp-notes" style="display:none;"></div>
+      </div>
+    </div>
 
-    &lt;section id="view-shelf" class="view" style="display:none;">
-      &lt;div class="shelfGrid" id="shelfGrid">&lt;/div>
-    &lt;/section>
+    <section id="view-shelf" class="view" style="display:none;">
+      <div class="shelfGrid" id="shelfGrid"></div>
+    </section>
 
-    &lt;section id="view-forge" class="view" style="display:none;">
-      &lt;div class="forgeGate" id="forgeGate">
-        &lt;div class="gateCard">
-          &lt;div class="contestKicker">UNLOCK THE FORGE&lt;/div>
-          &lt;div class="contestTitle" style="font-size:18px;">Pressing your own albums is a one-time payment&lt;/div>
-          &lt;p class="contestBlurb">
+    <section id="view-forge" class="view" style="display:none;">
+      <div class="forgeGate" id="forgeGate">
+        <div class="gateCard">
+          <div class="contestKicker">UNLOCK THE FORGE</div>
+          <div class="contestTitle" style="font-size:18px;">Pressing your own albums is a one-time payment</div>
+          <p class="contestBlurb">
             The Forge is where builders press new albums into existence. Pick a tier below, pay
             securely with Stripe, and the Forge unlocks straight away — numbered, trustworthy,
             no honour system.
-          &lt;/p>
-          &lt;div class="tierPick" id="tierPick">
-            &lt;button type="button" class="tierOpt active" data-tier="lifetime">&lt;b>Lifetime · AU$3.33&lt;/b>&lt;span>Pay once, press albums eternally.&lt;/span>&lt;/button>
-            &lt;button type="button" class="tierOpt founder" data-tier="founder">&lt;b>★ Founders Edition · AU$33&lt;/b>&lt;span>Pay once. Gold-trimmed discs and cases, and "Founder" marked on every CD you press.&lt;/span>&lt;/button>
-          &lt;/div>
-          &lt;div id="payBox" style="margin-top:12px;">
-            &lt;button class="btn" id="payBtn">Pay securely with Stripe&lt;/button>
-            &lt;p class="contestBlurb" id="payNote" style="margin-top:8px;font-size:12px;">You'll be taken to Stripe's secure page, then straight back here with your Forge unlocked.&lt;/p>
-          &lt;/div>
-          &lt;div id="honourBox" style="display:none;">
-            &lt;p class="contestBlurb" style="margin-top:8px;">Payments are still being connected — check back shortly.&lt;/p>
-          &lt;/div>
-        &lt;/div>
-      &lt;/div>
+          </p>
+          <div class="tierPick" id="tierPick">
+            <button type="button" class="tierOpt active" data-tier="lifetime"><b>Lifetime · AU$3.33</b><span>Pay once, press albums eternally.</span></button>
+            <button type="button" class="tierOpt founder" data-tier="founder"><b>★ Founders Edition · AU$33</b><span>Pay once. Gold-trimmed discs and cases, and "Founder" marked on every CD you press.</span></button>
+          </div>
+          <div id="payBox" style="margin-top:12px;">
+            <button class="btn" id="payBtn">Pay securely with Stripe</button>
+            <p class="contestBlurb" id="payNote" style="margin-top:8px;font-size:12px;">You'll be taken to Stripe's secure page, then straight back here with your Forge unlocked.</p>
+          </div>
+          <div id="honourBox" style="display:none;">
+            <p class="contestBlurb" style="margin-top:8px;">Payments are still being connected — check back shortly.</p>
+          </div>
+        </div>
+      </div>
 
-      &lt;div class="forge" id="forgeForm" style="display:none;">
-        &lt;div id="upgradeRow" style="display:none;">&lt;button type="button" class="btn ghost" id="upgradeFounderBtn">★ Upgrade to Founders Edition (AU$33)&lt;/button>&lt;/div>
-        &lt;div class="forgeSection">
-          &lt;div class="forgeSectionTitle">Basics&lt;/div>
-          &lt;input type="text" id="albumTitle" placeholder="Album title">
-          &lt;input type="text" id="albumArtist" placeholder="Artist">
-        &lt;/div>
+      <div class="forge" id="forgeForm" style="display:none;">
+        <div id="upgradeRow" style="display:none;"><button type="button" class="btn ghost" id="upgradeFounderBtn">★ Upgrade to Founders Edition (AU$33)</button></div>
+        <div class="forgeSection">
+          <div class="forgeSectionTitle">Basics</div>
+          <input type="text" id="albumTitle" placeholder="Album title">
+          <input type="text" id="albumArtist" placeholder="Artist">
+        </div>
 
-        &lt;div class="forgeSection">
-          &lt;div class="forgeSectionTitle">Artwork&lt;/div>
-          &lt;div class="coverPick" id="coverPick">Tap to choose artwork&lt;/div>
-          &lt;input type="file" id="coverFile" accept="image/*" style="display:none;">
-        &lt;/div>
+        <div class="forgeSection">
+          <div class="forgeSectionTitle">Artwork</div>
+          <div class="coverPick" id="coverPick">Tap to choose artwork</div>
+          <input type="file" id="coverFile" accept="image/*" style="display:none;">
+        </div>
 
-        &lt;div class="forgeSection">
-          &lt;div class="forgeSectionTitle">Tracks &lt;span class="forgeSectionHint">max 13&lt;/span>&lt;/div>
-          &lt;input type="file" id="trackFile" accept="audio/*" multiple>
-          &lt;div id="lyricsFields">&lt;/div>
-        &lt;/div>
+        <div class="forgeSection">
+          <div class="forgeSectionTitle">Tracks <span class="forgeSectionHint">max 13</span></div>
+          <input type="file" id="trackFile" accept="audio/*" multiple>
+          <div id="lyricsFields"></div>
+        </div>
 
-        &lt;div class="forgeSection">
-          &lt;div class="forgeSectionTitle">Music Video &lt;span class="forgeSectionHint long">optional — if used, this album must be a Single (1 track)&lt;/span>&lt;/div>
-          &lt;input type="file" id="videoFile" accept="video/*">
-        &lt;/div>
+        <div class="forgeSection">
+          <div class="forgeSectionTitle">Music Video <span class="forgeSectionHint long">optional — if used, this album must be a Single (1 track)</span></div>
+          <input type="file" id="videoFile" accept="video/*">
+        </div>
 
-        &lt;div class="forgeSection">
-          &lt;div class="forgeSectionTitle">Secret Tracks &lt;span class="forgeSectionHint long">up to 3 — unlock on clean full playthroughs&lt;/span>&lt;/div>
-          &lt;div class="secretRow">&lt;input type="file" id="secretFile1" accept="audio/*">
-            &lt;input type="number" id="secretReq1" value="1" min="1" style="width:60px;" title="clean plays required">&lt;/div>
-          &lt;div class="secretRow">&lt;input type="file" id="secretFile2" accept="audio/*">
-            &lt;input type="number" id="secretReq2" value="4" min="1" style="width:60px;" title="clean plays required">&lt;/div>
-          &lt;div class="secretRow">&lt;input type="file" id="secretFile3" accept="audio/*">
-            &lt;input type="number" id="secretReq3" value="7" min="1" style="width:60px;" title="clean plays required">&lt;/div>
-        &lt;/div>
+        <div class="forgeSection">
+          <div class="forgeSectionTitle">Secret Tracks <span class="forgeSectionHint long">up to 3 — unlock on clean full playthroughs</span></div>
+          <div class="secretRow"><input type="file" id="secretFile1" accept="audio/*">
+            <input type="number" id="secretReq1" value="1" min="1" style="width:60px;" title="clean plays required"></div>
+          <div class="secretRow"><input type="file" id="secretFile2" accept="audio/*">
+            <input type="number" id="secretReq2" value="4" min="1" style="width:60px;" title="clean plays required"></div>
+          <div class="secretRow"><input type="file" id="secretFile3" accept="audio/*">
+            <input type="number" id="secretReq3" value="7" min="1" style="width:60px;" title="clean plays required"></div>
+        </div>
 
-        &lt;div class="forgeSection">
-          &lt;div class="forgeSectionTitle">Liner Notes &lt;span class="forgeSectionHint">lore, credits, dedications&lt;/span>&lt;/div>
-          &lt;textarea id="albumNotes" rows="3" placeholder="What's the story behind this one?">&lt;/textarea>
-        &lt;/div>
+        <div class="forgeSection">
+          <div class="forgeSectionTitle">Liner Notes <span class="forgeSectionHint">lore, credits, dedications</span></div>
+          <textarea id="albumNotes" rows="3" placeholder="What's the story behind this one?"></textarea>
+        </div>
 
-        &lt;button class="btn" id="saveAlbumBtn">Press it to CD&lt;/button>
-        &lt;div id="forgeStatus" style="display:none;text-align:center;font-size:13px;padding:10px;border-radius:8px;margin-top:4px;">&lt;/div>
-      &lt;/div>
+        <button class="btn" id="saveAlbumBtn">Press it to CD</button>
+        <div id="forgeStatus" style="display:none;text-align:center;font-size:13px;padding:10px;border-radius:8px;margin-top:4px;"></div>
+      </div>
 
-      &lt;label class="h" style="display:block;margin:22px 0 10px;">Donor Wall&lt;/label>
-      &lt;div class="donorWall" id="donorWall">&lt;/div>
-    &lt;/section>
+      <label class="h" style="display:block;margin:22px 0 10px;">Donor Wall</label>
+      <div class="donorWall" id="donorWall"></div>
+    </section>
 
-    &lt;section id="view-settings" class="view" style="display:none;">
-      &lt;div class="settingsWrap">
-        &lt;div class="iconRail" id="iconRail">&lt;/div>
-        &lt;div class="settingsList">
-          &lt;div class="sgroup">
-            &lt;label class="h">Appearance&lt;/label>
-            &lt;div class="srow">&lt;span>Dark mode&lt;/span>&lt;div class="toggle on" id="tgDark">&lt;div class="knob">&lt;/div>&lt;/div>&lt;/div>
-            &lt;div class="srow">&lt;span>Reduce motion&lt;/span>&lt;div class="toggle" id="tgMotion">&lt;div class="knob">&lt;/div>&lt;/div>&lt;/div>
-          &lt;/div>
-          &lt;div class="sgroup">
-            &lt;label class="h">Shelf&lt;/label>
-            &lt;div class="srow">&lt;span>Show Roman numerals&lt;/span>&lt;div class="toggle" id="tgRoman">&lt;div class="knob">&lt;/div>&lt;/div>&lt;/div>
-          &lt;/div>
-          &lt;div class="sgroup">
-            &lt;label class="h">Forge&lt;/label>
-            &lt;div class="srow">&lt;span>Require a cover image to save&lt;/span>&lt;div class="toggle" id="tgCoverReq">&lt;div class="knob">&lt;/div>&lt;/div>&lt;/div>
-          &lt;/div>
-          &lt;div class="sgroup">
-            &lt;label class="h">Redeem&lt;/label>
-            &lt;div class="srow">&lt;span>Resume where you left off&lt;/span>&lt;div class="toggle on" id="tgResume">&lt;div class="knob">&lt;/div>&lt;/div>&lt;/div>
-            &lt;div class="srow">&lt;span>Gift code&lt;/span>
-              &lt;span>&lt;input type="text" id="giftInput" placeholder="XXXX-XXXX">
-              &lt;button class="mini" id="giftApply">Apply&lt;/button>&lt;/span>
-            &lt;/div>
-          &lt;/div>
-          &lt;div class="sgroup">
-            &lt;label class="h">Support &amp;amp; Contact&lt;/label>
-            &lt;div class="srow">&lt;span>Contact administration&lt;/span>
-              &lt;button class="mini" id="mailtoBtn">Email&lt;/button>&lt;/div>
-            &lt;div class="srow">&lt;span>Support ABCC&lt;/span>
-              &lt;button class="mini" id="bmcBtn">Buy Me a Coffee&lt;/button>&lt;/div>
-            &lt;div class="srow">&lt;span>Follow the Facebook Page&lt;/span>
-              &lt;button class="mini" id="fbPageBtn">Open Page&lt;/button>&lt;/div>
-          &lt;/div>
-          &lt;div class="sgroup">
-            &lt;label class="h">Promotional Video&lt;/label>
-            &lt;div class="srow">&lt;span>Watch the ABCC promo again&lt;/span>
-              &lt;button class="mini" id="rewatchPromoBtn">Rewatch&lt;/button>&lt;/div>
-            &lt;div class="srow">&lt;span>Download to share it yourself&lt;/span>
-              &lt;a class="mini" id="downloadPromoBtn" href="assets/video/promo.mp4" download="Album-Builder-Cypher-Codex-Promo.mp4" style="text-decoration:none;">Download&lt;/a>&lt;/div>
-            &lt;div class="srow">&lt;span>Submit your own promo video&lt;/span>
-              &lt;button class="mini" id="submitPromoBtn">Email It In&lt;/button>&lt;/div>
-          &lt;/div>
-          &lt;div class="sgroup">
-            &lt;label class="h">Milestones&lt;/label>
-            &lt;div class="milestoneGrid" id="milestoneGrid">&lt;/div>
-          &lt;/div>
-          &lt;div class="sgroup">
-            &lt;label class="h">Data&lt;/label>
-            &lt;div class="srow">&lt;span id="dataUsage">Using about 0.0 MB in this browser.&lt;/span>&lt;/div>
-            &lt;div class="srow">&lt;span>Erase everything&lt;/span>
-              &lt;button class="mini" id="eraseBtn" style="background:#7a1f1f;color:#fff;">Erase&lt;/button>&lt;/div>
-          &lt;/div>
-        &lt;/div>
-      &lt;/div>
-    &lt;/section>
-    &lt;section id="view-contest" class="view" style="display:none;">
-      &lt;div class="contestWrap">
-        &lt;div class="contestHero">
-          &lt;div class="contestKicker">MONTHLY ART CALL&lt;/div>
-          &lt;div class="contestTitle">Make artwork of our marks&lt;/div>
-          &lt;div class="contestMarks">
-            &lt;div class="markCard">~∆lb♡mB♡¡ldεr€yphεr€◯dεx~&lt;/div>
-            &lt;div class="markCard small">~∆B€€~&lt;/div>
-          &lt;/div>
-          &lt;p class="contestBlurb">
+    <section id="view-settings" class="view" style="display:none;">
+      <div class="settingsWrap">
+        <div class="iconRail" id="iconRail"></div>
+        <div class="settingsList">
+          <div class="sgroup">
+            <label class="h">Appearance</label>
+            <div class="srow"><span>Dark mode</span><div class="toggle on" id="tgDark"><div class="knob"></div></div></div>
+            <div class="srow"><span>Reduce motion</span><div class="toggle" id="tgMotion"><div class="knob"></div></div></div>
+          </div>
+          <div class="sgroup">
+            <label class="h">Shelf</label>
+            <div class="srow"><span>Show Roman numerals</span><div class="toggle" id="tgRoman"><div class="knob"></div></div></div>
+          </div>
+          <div class="sgroup">
+            <label class="h">Forge</label>
+            <div class="srow"><span>Require a cover image to save</span><div class="toggle" id="tgCoverReq"><div class="knob"></div></div></div>
+          </div>
+          <div class="sgroup">
+            <label class="h">Redeem</label>
+            <div class="srow"><span>Resume where you left off</span><div class="toggle on" id="tgResume"><div class="knob"></div></div></div>
+            <div class="srow"><span>Gift code</span>
+              <span><input type="text" id="giftInput" placeholder="XXXX-XXXX">
+              <button class="mini" id="giftApply">Apply</button></span>
+            </div>
+          </div>
+          <div class="sgroup">
+            <label class="h">Support &amp; Contact</label>
+            <div class="srow"><span>Contact administration</span>
+              <button class="mini" id="mailtoBtn">Email</button></div>
+            <div class="srow"><span>Support ABCC</span>
+              <button class="mini" id="bmcBtn">Buy Me a Coffee</button></div>
+            <div class="srow"><span>Follow the Facebook Page</span>
+              <button class="mini" id="fbPageBtn">Open Page</button></div>
+          </div>
+          <div class="sgroup">
+            <label class="h">Promotional Video</label>
+            <div class="srow"><span>Watch the ABCC promo again</span>
+              <button class="mini" id="rewatchPromoBtn">Rewatch</button></div>
+            <div class="srow"><span>Download to share it yourself</span>
+              <a class="mini" id="downloadPromoBtn" href="assets/video/promo.mp4" download="Album-Builder-Cypher-Codex-Promo.mp4" style="text-decoration:none;">Download</a></div>
+            <div class="srow"><span>Submit your own promo video</span>
+              <button class="mini" id="submitPromoBtn">Email It In</button></div>
+          </div>
+          <div class="sgroup">
+            <label class="h">Milestones</label>
+            <div class="milestoneGrid" id="milestoneGrid"></div>
+          </div>
+          <div class="sgroup">
+            <label class="h">Data</label>
+            <div class="srow"><span id="dataUsage">Using about 0.0 MB in this browser.</span></div>
+            <div class="srow"><span>Erase everything</span>
+              <button class="mini" id="eraseBtn" style="background:#7a1f1f;color:#fff;">Erase</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="view-contest" class="view" style="display:none;">
+      <div class="contestWrap">
+        <div class="contestHero">
+          <div class="contestKicker">MONTHLY ART CALL</div>
+          <div class="contestTitle">Make artwork of our marks</div>
+          <div class="contestMarks">
+            <div class="markCard">~∆lb♡mB♡¡ldεr€yphεr€◯dεx~</div>
+            <div class="markCard small">~∆B€€~</div>
+          </div>
+          <p class="contestBlurb">
             Interpret either mark however you like — painting, collage, pixel art, 3D,
             typography, whatever speaks to you. It doesn't need to reproduce the glyphs
             exactly; make it your own. One winner is showcased and crowned each month,
             and every entry ever submitted lives on forever in the Wall of Fame below.
-          &lt;/p>
-          &lt;div class="countdown" id="countdown">
-            &lt;div class="cbox">&lt;span id="cd-d">00&lt;/span>&lt;label>days&lt;/label>&lt;/div>
-            &lt;div class="cbox">&lt;span id="cd-h">00&lt;/span>&lt;label>hrs&lt;/label>&lt;/div>
-            &lt;div class="cbox">&lt;span id="cd-m">00&lt;/span>&lt;label>min&lt;/label>&lt;/div>
-            &lt;div class="cbox">&lt;span id="cd-s">00&lt;/span>&lt;label>sec&lt;/label>&lt;/div>
-          &lt;/div>
-          &lt;div class="countdownNote">until this month's winner is crowned&lt;/div>
-        &lt;/div>
+          </p>
+          <div class="countdown" id="countdown">
+            <div class="cbox"><span id="cd-d">00</span><label>days</label></div>
+            <div class="cbox"><span id="cd-h">00</span><label>hrs</label></div>
+            <div class="cbox"><span id="cd-m">00</span><label>min</label></div>
+            <div class="cbox"><span id="cd-s">00</span><label>sec</label></div>
+          </div>
+          <div class="countdownNote">until this month's winner is crowned</div>
+        </div>
 
-        &lt;div class="manifesto">
-          &lt;div class="manifestoTitle">The Manifesto&lt;/div>
-          &lt;p>You built the thing with your own hands and nobody gave you permission.&lt;br>🔥&lt;/p>
-          &lt;p>The golden goose is loose now, it's running through the streets and everybody's chasing feathers.
-          Take what's yours. It was always yours. They just had the key and called it theirs.&lt;br>👑&lt;/p>
-          &lt;p>Press your own copy. Number it yourself. You don't need a stamp from a man in a building
+        <div class="manifesto">
+          <div class="manifestoTitle">The Manifesto</div>
+          <p>You built the thing with your own hands and nobody gave you permission.<br>🔥</p>
+          <p>The golden goose is loose now, it's running through the streets and everybody's chasing feathers.
+          Take what's yours. It was always yours. They just had the key and called it theirs.<br>👑</p>
+          <p>Press your own copy. Number it yourself. You don't need a stamp from a man in a building
           you've never seen. The mirror doesn't lie even when everything else does. Look in it.
-          That's the artist. That's the whole label right there.&lt;br>🫡&lt;/p>
-          &lt;p>Thirteen tracks and three secrets, because not everything gets given to you the first time
+          That's the artist. That's the whole label right there.<br>🫡</p>
+          <p>Thirteen tracks and three secrets, because not everything gets given to you the first time
           you show up. Some things you earn by staying till the end. No skipping. No shortcuts.
-          Play it like you mean it or don't play it at all.&lt;br>💽&lt;/p>
-          &lt;p>The chart fills up one build number at a time. Not loud. Not announced. Just built.
+          Play it like you mean it or don't play it at all.<br>💽</p>
+          <p>The chart fills up one build number at a time. Not loud. Not announced. Just built.
           That's the revolution — not the shouting, the pressing. Every album is a vote that already
-          happened.&lt;br>⚜️&lt;/p>
-          &lt;p>Come in humble or don't come in. Nobody's crowning you. You crown yourself or you don't
-          wear one.&lt;br>🕯️&lt;/p>
-        &lt;/div>
+          happened.<br>⚜️</p>
+          <p>Come in humble or don't come in. Nobody's crowning you. You crown yourself or you don't
+          wear one.<br>🕯️</p>
+        </div>
 
-        &lt;div class="submitBox">
-          &lt;label class="h">Submit your piece&lt;/label>
-          &lt;input type="text" id="entryName" placeholder="Your name / handle">
-          &lt;div class="coverPick" id="entryPick">Tap to choose your artwork&lt;/div>
-          &lt;input type="file" id="entryFile" accept="image/*" style="display:none;">
-          &lt;textarea id="entryDesc" rows="3" placeholder="Describe your piece — mention which mark you worked from, the long name or the short one (69–288 characters)">&lt;/textarea>
-          &lt;div id="entryDescCount" style="font-size:11px;opacity:.65;text-align:right;">0 / 288 (min 69)&lt;/div>
-          &lt;button class="btn" id="entrySubmit">Enter This Month&lt;/button>
-        &lt;/div>
+        <div class="submitBox">
+          <label class="h">Submit your piece</label>
+          <input type="text" id="entryName" placeholder="Your name / handle">
+          <div class="coverPick" id="entryPick">Tap to choose your artwork</div>
+          <input type="file" id="entryFile" accept="image/*" style="display:none;">
+          <textarea id="entryDesc" rows="3" placeholder="Describe your piece — mention which mark you worked from, the long name or the short one (69–288 characters)"></textarea>
+          <div id="entryDescCount" style="font-size:11px;opacity:.65;text-align:right;">0 / 288 (min 69)</div>
+          <button class="btn" id="entrySubmit">Enter This Month</button>
+        </div>
 
-        &lt;label class="h" style="margin-top:20px;display:block;">Wall of Fame&lt;/label>
-        &lt;div class="fameGrid" id="fameGrid">&lt;/div>
-      &lt;/div>
-    &lt;/section>
+        <label class="h" style="margin-top:20px;display:block;">Wall of Fame</label>
+        <div class="fameGrid" id="fameGrid"></div>
+      </div>
+    </section>
 
-    &lt;section id="view-forums" class="view" style="display:none;">
-      &lt;label class="h" style="display:block;margin-bottom:6px;">Forums&lt;/label>
-      &lt;p style="font-size:12px;opacity:.7;max-width:480px;margin:0 auto 14px;">
+    <section id="view-forums" class="view" style="display:none;">
+      <label class="h" style="display:block;margin-bottom:6px;">Forums</label>
+      <p style="font-size:12px;opacity:.7;max-width:480px;margin:0 auto 14px;">
         Six rooms. Locked ones show what tier opens them — tap to see about joining if there's space.
-      &lt;/p>
-      &lt;div id="forumRooms" class="forumRoomGrid">&lt;/div>
-      &lt;div id="forumRoomView" style="display:none;margin-top:16px;max-width:480px;margin-left:auto;margin-right:auto;">
-        &lt;div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          &lt;b id="forumRoomTitle" style="color:var(--gold-lt);">&lt;/b>
-          &lt;button type="button" class="btn ghost" id="forumRoomClose" style="padding:6px 14px;font-size:12px;">Close&lt;/button>
-        &lt;/div>
-        &lt;div id="forumPostList" style="display:flex;flex-direction:column-reverse;gap:8px;max-height:46vh;overflow-y:auto;margin-bottom:10px;">&lt;/div>
-        &lt;div id="forumReadOnlyNote" style="display:none;font-size:12px;opacity:.65;text-align:center;margin-bottom:8px;">Founders watch this room — posting is for its own tier.&lt;/div>
-        &lt;div id="forumPostBox" style="display:flex;flex-direction:column;gap:6px;">
-          &lt;input type="text" id="forumPostName" placeholder="Your name / handle (optional)">
-          &lt;textarea id="forumPostText" rows="2" placeholder="Say something…">&lt;/textarea>
-          &lt;button type="button" class="btn" id="forumPostSend">Post&lt;/button>
-        &lt;/div>
-      &lt;/div>
-    &lt;/section>
-  &lt;/main>
-&lt;/div>
+      </p>
+      <div id="forumRooms" class="forumRoomGrid"></div>
+      <div id="forumRoomView" style="display:none;margin-top:16px;max-width:480px;margin-left:auto;margin-right:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <b id="forumRoomTitle" style="color:var(--gold-lt);"></b>
+          <button type="button" class="btn ghost" id="forumRoomClose" style="padding:6px 14px;font-size:12px;">Close</button>
+        </div>
+        <div id="forumPostList" style="display:flex;flex-direction:column-reverse;gap:8px;max-height:46vh;overflow-y:auto;margin-bottom:10px;"></div>
+        <div id="forumReadOnlyNote" style="display:none;font-size:12px;opacity:.65;text-align:center;margin-bottom:8px;">Founders watch this room — posting is for its own tier.</div>
+        <div id="forumPostBox" style="display:flex;flex-direction:column;gap:6px;">
+          <input type="text" id="forumPostName" placeholder="Your name / handle (optional)">
+          <textarea id="forumPostText" rows="2" placeholder="Say something…"></textarea>
+          <button type="button" class="btn" id="forumPostSend">Post</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
 
-&lt;div id="secret">
-  &lt;img id="secretImg" src="">
-  &lt;div style="letter-spacing:3px;font-size:12px;color:var(--blue);">~Mɛtatr○nSri¥antra~&lt;/div>
-  &lt;button class="btn ghost" id="secretClose">Close&lt;/button>
-&lt;/div>
+<div id="secret">
+  <img id="secretImg" src="">
+  <div style="letter-spacing:3px;font-size:12px;color:var(--blue);">~Mɛtatr○nSri¥antra~</div>
+  <button class="btn ghost" id="secretClose">Close</button>
+</div>
 
-&lt;div id="borrowOverlay" class="borrowOverlay">
-  &lt;div class="borrowBox">
-    &lt;div id="borrowText" style="margin-bottom:16px;">&lt;/div>
-    &lt;div class="borrowBtns">
-      &lt;button class="btn" id="borrowYesBtn">Yes&lt;/button>
-      &lt;button class="btn ghost" id="borrowNoBtn">No&lt;/button>
-    &lt;/div>
-  &lt;/div>
-&lt;/div>
+<div id="borrowOverlay" class="borrowOverlay">
+  <div class="borrowBox">
+    <div id="borrowText" style="margin-bottom:16px;"></div>
+    <div class="borrowBtns">
+      <button class="btn" id="borrowYesBtn">Yes</button>
+      <button class="btn ghost" id="borrowNoBtn">No</button>
+    </div>
+  </div>
+</div>
 
-&lt;div id="musicVideoOverlay" class="forgeDoorOverlay">
-  &lt;video id="musicVideoPlayer" controls playsinline>&lt;/video>
-  &lt;button class="btn ghost" id="musicVideoClose">Close&lt;/button>
-&lt;/div>
+<div id="musicVideoOverlay" class="forgeDoorOverlay">
+  <video id="musicVideoPlayer" controls playsinline></video>
+  <button class="btn ghost" id="musicVideoClose">Close</button>
+</div>
 
-&lt;div id="forgeDoorOverlay" class="forgeDoorOverlay">
-  &lt;video id="forgeDoorVideo" muted playsinline>&lt;/video>
-  &lt;div class="forgeDoorCaption">The Forge door is opening…&lt;/div>
-  &lt;button class="btn ghost" id="forgeDoorSkip">Skip&lt;/button>
-&lt;/div>
+<div id="forgeDoorOverlay" class="forgeDoorOverlay">
+  <video id="forgeDoorVideo" muted playsinline></video>
+  <div class="forgeDoorCaption">The Forge door is opening…</div>
+  <button class="btn ghost" id="forgeDoorSkip">Skip</button>
+</div>
 
-&lt;script src="gifts.js">&lt;/script>
-&lt;script src="app1_1a1.js">&lt;/script>
-&lt;script src="app1_1a2.js">&lt;/script>
-&lt;script src="app1_1a3.js">&lt;/script>
-&lt;script src="app1_1b.js">&lt;/script>
-&lt;script src="app1_1c.js">&lt;/script>
-&lt;script src="app1_2.js">&lt;/script>
-&lt;script src="app1_3.js">&lt;/script>
-&lt;script src="app2.js">&lt;/script>
-&lt;script src="forums.js">&lt;/script>
-&lt;script src="geo.js">&lt;/script>
+<script src="gifts.js"></script>
+<script src="app1_1a1.js"></script>
+<script src="app1_1a2.js"></script>
+<script src="app1_1a3.js"></script>
+<script src="app1_1b.js"></script>
+<script src="app1_1c.js"></script>
+<script src="app1_2.js"></script>
+<script src="app1_3.js"></script>
+<script src="app2.js"></script>
+<script src="forums.js"></script>
+<script src="geo.js"></script>
 
-&lt;/body>
-&lt;/html>
+</body>
+</html>
