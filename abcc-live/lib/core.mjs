@@ -1,4 +1,3 @@
-// ABCC number + payment core logic (used by netlify/functions/api.mjs).
 // Secrets are read from Netlify environment variables, never from the page:
 //   STRIPE_SECRET_KEY      (sk_test_... first, sk_live_... later)
 //   STRIPE_WEBHOOK_SECRET  (whsec_..., from the Stripe webhook endpoint)
@@ -20,18 +19,23 @@ const FIRST_HUNDRED = 100;
 const SEATS = { artist: 33, guardian: 12 };
 const SEAT_WINDOW_MS = 365 * 24 * 60 * 60 * 1000;
 
-// Front-cover tier badge: a rune (Lifetime stands alone, no stars) plus a
-// stacked row of stars, stamped top-left on every album cover, same size the
-// badge preview showed Red. Picks so far: Lifetime = Tiwaz alone, Founders =
-// Othala + 1 silver star, Artists = Ansuz + 2 silver stars, Guardians = 3 gold
-// stars (a rune for Guardians is still open — leave null until Red picks one).
-const BADGE_RUNES = { lifetime: 5839, founder: 5855, artist: 5800, guardian: null };
+// Front-cover tier badge: a rune plus a stacked row of stars, stamped
+// top-left on every album cover, same size the badge preview showed Red.
+// Final picks: Lifetime = Jera alone, Founders = Othala + 1 silver star,
+// Artists = Ansuz + 2 silver stars, Guardians = Dagaz + 3 silver stars.
+// Gold stars are reserved separately as a manual award Red hands out
+// himself — not part of any paid tier's badge.
+const BADGE_RUNES = { lifetime: 5827, founder: 5855, artist: 5800, guardian: 5854 };
 const BADGE_STARS = {
   lifetime: { count: 0, color: null },
   founder:  { count: 1, color: 'silver' },
   artist:   { count: 2, color: 'silver' },
-  guardian: { count: 3, color: 'gold' },
+  guardian: { count: 3, color: 'silver' },
 };
+// Trace's own personal albums (his own authorship, not a paid tier) use
+// Tiwaz as his signature mark — handled separately wherever his own
+// albums are rendered, not through the tier-badge system above.
+const PERSONAL_RUNE = 5839; // Tiwaz — reserved for Trace's own albums
 
 // Six forum rooms, matching Red's spec: a Lifetime hall, an Artists room, a
 // Guardians room, a shared Artists+Guardians room, one open to everyone, and
@@ -434,4 +438,4 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
   return { handle, issueLicense };
 }
 
-export { netlifyStore, TIERS, SEATS, ROOMS, BADGE_RUNES, BADGE_STARS };
+export { netlifyStore, TIERS, SEATS, ROOMS, BADGE_RUNES, BADGE_STARS, PERSONAL_RUNE };
