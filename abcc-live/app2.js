@@ -109,7 +109,12 @@ async function claimPayment(sessionId){
   localStorage.setItem('spindle_license', r.data.license);
   localStorage.setItem('spindle_tier', p.tier);
   localStorage.setItem('spindle_forge_unlocked','1');
-  alert(p.tier==='founder' ? `Welcome, Founder №${p.founderNo||'?'} — the Forge is unlocked and every CD you press will carry the gold mark.` : 'Thank you — your Lifetime pass is active and the Forge is unlocked.');
+  const msg = p.tier==='founder' ? `Welcome, Founder №${p.founderNo||'?'} — the Forge is unlocked and every CD you press will carry the gold mark.`
+    : p.tier==='artist' ? `Welcome, Artist №${p.seatNo||'?'} — the Artists Room and Artists & Guardians forum are open to you.`
+    : p.tier==='guardian' ? `Welcome, Guardian №${p.seatNo||'?'} — the Guardians Room and Artists & Guardians forum are open to you.`
+    : 'Thank you — your Lifetime pass is active and the Forge is unlocked.';
+  alert(msg);
+  try{ renderForumList(); }catch(e){}
   return true;
 }
 (async function handlePaymentReturn(){
@@ -555,4 +560,3 @@ document.addEventListener('keydown', (e)=>{
     });
   }
 });
-
