@@ -122,21 +122,54 @@ async function addContactMessage(store, { email, message, clientIp }) {
   }));
 }
 
-/* ---------- Site analytics — lightweight event log, dev-only to read.
-   Logs every event the page sends (clicks, nav, page views) with IP and
-   time; summarized, never replayed as raw per-visitor detail beyond IP. */
-async function trackEvent(store, { event, path, clientIp }) {
+/* ---------- Site analytics — dev-only to read. Red's call: log everything
+   that could conceivably be useful later, even if it looks superfluous now —
+   IP, page, event, referrer, browser/UA, language, timezone, screen and
+   viewport size, and a per-browser session id so visits can be grouped into
+   one visitor's path through the site rather than loose unconnected clicks.
+   Nothing here identifies a real person beyond what any ordinary site
+   analytics tool records (no cross-site tracking, no fingerprinting beyond
+   these plain, visible metrics). */
+async function trackEvent(store, { event, path, clientIp, meta }) {
   const ev = String(event || '').trim().slice(0, 80) || 'unknown';
   const p = String(path || '').trim().slice(0, 200);
+  const m = meta && typeof meta === 'object' ? meta : {};
+  const entry = {
+    event: ev, path: p, ip: clientIp || 'unknown', ts: Date.now(),
+    ua: String(m.ua || '').slice(0, 300),
+    referrer: String(m.referrer || '').slice(0, 300),
+    lang: String(m.lang || '').slice(0, 40),
+    tz: String(m.tz || '').slice(0, 60),
+    screen: String(m.screen || '').slice(0, 40),
+    viewport: String(m.viewport || '').slice(0, 40),
+    sessionId: String(m.sessionId || '').slice(0, 80),
+    tier: String(m.tier || '').slice(0, 40),
+  };
+  // Bounded, not unlimited — Netlify Blobs stores this as one JSON value, so
+  // "everything, forever" would eventually break the write itself. 5000
+  // entries is a deep, practical history; the summary below keeps the
+  // useful shape of it even once older raw entries roll off.
   await update(store, 'analytics:log', { list: [] }, (cur) => ({
-    list: [...cur.list, { event: ev, path: p, ip: clientIp || 'unknown', ts: Date.now() }].slice(-3000),
+    list: [...cur.list, entry].slice(-5000),
   }));
 }
 function summarizeAnalytics(list) {
-  const byEvent = {};
-  list.forEach(e => { byEvent[e.event] = (byEvent[e.event] || 0) + 1; });
+  const byEvent = {}, byPath = {}, byReferrer = {}, byUA = {};
+  list.forEach(e => {
+    byEvent[e.event] = (byEvent[e.event] || 0) + 1;
+    if (e.path) byPath[e.path] = (byPath[e.path] || 0) + 1;
+    if (e.referrer) byReferrer[e.referrer] = (byReferrer[e.referrer] || 0) + 1;
+    if (e.ua) byUA[e.ua] = (byUA[e.ua] || 0) + 1;
+  });
   const uniqueIPs = new Set(list.map(e => e.ip)).size;
-  return { totalEvents: list.length, uniqueVisitors: uniqueIPs, byEvent, recent: list.slice(-50).reverse() };
+  const uniqueSessions = new Set(list.map(e => e.sessionId).filter(Boolean)).size;
+  return {
+    totalEvents: list.length,
+    uniqueVisitors: uniqueIPs,
+    uniqueSessions,
+    byEvent, byPath, byReferrer, byUA,
+    recent: list.slice(-100).reverse(),
+  };
 }
 
 /* ---------- small helpers ---------- */
@@ -527,8 +560,8 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
 
       // ----- Analytics: fire-and-forget event log from the page -----
       if (req.method === 'POST' && route === 'track') {
-        const { event, path } = await req.json();
-        await trackEvent(store, { event, path, clientIp });
+        const { event, path, meta } = await req.json();
+        await trackEvent(store, { event, path, clientIp, meta });
         return json({ ok: true });
       }
 
