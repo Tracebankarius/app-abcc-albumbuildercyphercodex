@@ -147,9 +147,96 @@ async function claimPayment(sessionId){
     : p.tier==='artist' ? `Welcome, Artist №${p.seatNo||'?'} — the Artists Room and Artists & Guardians forum are open to you.`
     : p.tier==='guardian' ? `Welcome, Guardian №${p.seatNo||'?'} — the Guardians Room and Artists & Guardians forum are open to you.`
     : 'Thank you — your Lifetime pass is active and the Forge is unlocked.';
-  alert(msg);
+  try{ await showCoverPipOverlay(msg); }catch(e){ alert(msg); }
   try{ renderForumList(); }catch(e){}
   return true;
+}
+
+/* ================= COVER PIP (tier badge color picker) =================
+   Right after paying, every tier gets shown their "cover PIP" — the rune +
+   star badge that goes top-left on every album cover they press — and picks
+   its own main color, shadow color and glow/luminosity once. Red's call:
+   once saved it's permanent, no re-rolling later, because it's their
+   signature. Runes render with Noto Sans Runic (loaded in index.html). */
+function hslToHex(h, s, l){
+  s/=100; l/=100;
+  const k = n => (n + h/30) % 12;
+  const a = s * Math.min(l, 1-l);
+  const f = n => l - a*Math.max(-1, Math.min(k(n)-3, Math.min(9-k(n), 1)));
+  const toHex = x => Math.round(255*x).toString(16).padStart(2,'0');
+  return '#'+toHex(f(0))+toHex(f(8))+toHex(f(4));
+}
+async function showCoverPipOverlay(welcomeMsg){
+  const lic = localStorage.getItem('spindle_license'); if(!lic) return;
+  if(document.getElementById('coverPipOverlay')) return;
+  const r = await apiCall('badge?license='+encodeURIComponent(lic), undefined, 9000);
+  if(!r || !r.ok || !r.data){ alert(welcomeMsg); return; }
+  const info = r.data;
+  const starColor = info.stars.color === 'gold' ? '#e8c547' : (info.stars.color === 'silver' ? '#cfd8dc' : '#888');
+  const runeChar = info.rune != null ? String.fromCharCode(info.rune) : '';
+
+  function preview(main, shadow, glow){
+    const g = Math.max(10, Math.min(100, glow));
+    return `<div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;">`
+      + (runeChar ? `<div style="font-family:'Noto Sans Runic',serif;font-size:40px;line-height:1;color:${main};
+          text-shadow:0 0 6px ${shadow}, 0 0 ${8+g*0.3}px ${shadow}, 0 0 ${16+g*0.6}px ${main};">${runeChar}</div>` : '')
+      + (info.stars.count > 0 ? `<div style="font-size:20px;line-height:1.1;letter-spacing:2px;color:${starColor};
+          text-shadow:0 0 6px ${shadow}, 0 0 ${8+g*0.3}px ${shadow};">${'★'.repeat(info.stars.count)}</div>` : '')
+      + `</div>`;
+  }
+
+  const ov = document.createElement('div');
+  ov.id = 'coverPipOverlay';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:24px;overflow-y:auto;';
+
+  if(info.set && info.colors){
+    ov.innerHTML = `<div style="max-width:360px;width:100%;border:1px solid #2e4a5c;border-radius:16px;padding:22px;background:rgba(8,10,20,.92);color:#bfeeff;text-align:center;">
+      <h3 style="margin:0 0 8px;color:#bfeeff;">Your cover PIP</h3>
+      <p style="font-size:13px;opacity:.8;margin:0 0 16px;">Already chosen — it's locked in for good.</p>
+      <div style="display:flex;justify-content:center;margin-bottom:16px;">${preview(info.colors.main, info.colors.shadow, info.colors.glow)}</div>
+      <button id="pipClose" style="background:linear-gradient(145deg,#3fd0ff,#1d6f8c);border:none;color:#06060a;border-radius:8px;padding:8px 18px;cursor:pointer;font-weight:600;">Close</button>
+    </div>`;
+    document.body.appendChild(ov);
+    document.getElementById('pipClose').onclick = () => ov.remove();
+    return;
+  }
+
+  let main = hslToHex(200,85,60), shadow = hslToHex(260,85,45), glow = 60;
+  ov.innerHTML = `<div style="max-width:380px;width:100%;border:1px solid #2e4a5c;border-radius:16px;padding:22px;background:rgba(8,10,20,.92);color:#bfeeff;text-align:center;">
+    <h3 style="margin:0 0 6px;color:#bfeeff;">We would like to present you with this —</h3>
+    <p style="font-size:13px;opacity:.85;margin:0 0 4px;">${welcomeMsg||''}</p>
+    <p style="font-size:14px;margin:10px 0 16px;">This is your cover PIP. Please select the color your heart desires.</p>
+    <div id="pipPreview" style="display:flex;justify-content:center;margin-bottom:18px;min-height:70px;align-items:center;">${preview(main, shadow, glow)}</div>
+    <label style="display:block;font-size:11px;opacity:.75;text-align:left;margin-bottom:4px;">Main color</label>
+    <input type="range" id="pipMain" min="0" max="360" value="200" style="width:100%;margin-bottom:14px;">
+    <label style="display:block;font-size:11px;opacity:.75;text-align:left;margin:0 0 4px 22px;">Shadow color</label>
+    <input type="range" id="pipShadow" min="0" max="360" value="260" style="width:85%;margin-left:22px;margin-bottom:14px;">
+    <label style="display:block;font-size:11px;opacity:.75;text-align:left;margin-bottom:4px;">Luminosity / glow</label>
+    <input type="range" id="pipGlow" min="10" max="100" value="60" style="width:100%;margin-bottom:18px;">
+    <p style="font-size:11px;opacity:.6;margin:0 0 14px;">Once saved this is permanent — it's your signature, so take your time.</p>
+    <button id="pipSave" style="background:linear-gradient(145deg,#3fd0ff,#1d6f8c);border:none;color:#06060a;border-radius:8px;padding:9px 20px;cursor:pointer;font-weight:600;">Lock it in</button>
+  </div>`;
+  document.body.appendChild(ov);
+
+  const mainEl = document.getElementById('pipMain'), shadowEl = document.getElementById('pipShadow'),
+        glowEl = document.getElementById('pipGlow'), prevEl = document.getElementById('pipPreview');
+  function redraw(){
+    main = hslToHex(+mainEl.value, 85, 60);
+    shadow = hslToHex(+shadowEl.value, 85, 45);
+    glow = +glowEl.value;
+    prevEl.innerHTML = preview(main, shadow, glow);
+  }
+  mainEl.oninput = redraw; shadowEl.oninput = redraw; glowEl.oninput = redraw;
+
+  document.getElementById('pipSave').onclick = async () => {
+    const res = await apiCall('badge', { license: lic, main, shadow, glow }, 9000);
+    if(res && res.ok && res.data){
+      ov.innerHTML = '<div style="color:#bfeeff;text-align:center;padding:30px;">Locked in — that\'s your signature now.</div>';
+      setTimeout(() => ov.remove(), 2600);
+    } else {
+      alert('Could not save your colors — try again in a moment.');
+    }
+  };
 }
 (async function handlePaymentReturn(){
   try{
