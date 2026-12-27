@@ -65,6 +65,80 @@ async function checkDev(u, p) {
   return h === DEV_HASH;
 }
 
+/* ---------- Access codes — Red mints these himself from the dev dashboard.
+   Separate from the public paid licenses: each one grants a named effect,
+   can carry an optional expiry, and tracks how many times it's been used. */
+const CODE_KINDS = ['full_access', 'founder_access', 'artist_access', 'guardian_access', 'lifetime_access', 'beta_tester'];
+async function mintCode(store, { kind, expiresAt, note }) {
+  if (!CODE_KINDS.includes(kind)) throw new Error('unknown code kind');
+  const code = crypto.randomBytes(4).toString('hex').toUpperCase();
+  const rec = { code, kind, note: String(note || '').slice(0, 200), expiresAt: expiresAt || null, createdAt: Date.now(), active: true, uses: 0, lastUsedAt: null };
+  await store.put('code:' + code, rec, { ifNew: true });
+  await update(store, 'codes:index', { list: [] }, (cur) => ({ list: [...cur.list, code] }));
+  return rec;
+}
+async function listCodes(store) {
+  const idx = await store.get('codes:index');
+  const codes = idx ? idx.value.list : [];
+  const out = [];
+  for (const c of codes) { const r = await store.get('code:' + c); if (r) out.push(r.value); }
+  return out.reverse();
+}
+async function setCodeActive(store, code, active) {
+  const rec = await store.get('code:' + code); if (!rec) return null;
+  const v = { ...rec.value, active: !!active };
+  await store.put('code:' + code, v, { ifMatch: rec.etag });
+  return v;
+}
+async function redeemCode(store, code) {
+  const rec = await store.get('code:' + code);
+  if (!rec || !rec.value.active) return null;
+  if (rec.value.expiresAt && Date.now() > rec.value.expiresAt) return null;
+  const v = { ...rec.value, uses: rec.value.uses + 1, lastUsedAt: Date.now() };
+  await store.put('code:' + code, v, { ifMatch: rec.etag });
+  return v;
+}
+
+/* ---------- Handles — member display names, Red's dedup rule: the first
+   claimant of a name keeps it plain, the 2nd-99th get "#2".."#99" appended,
+   and the 100th becomes "Sir Big Head <name>" with no number; repeats of
+   THAT title then number the same way ("Sir Big Head <name> #2", etc). */
+async function claimHandle(store, raw) {
+  const base = String(raw || '').trim().slice(0, 60);
+  if (!base) throw new Error('empty handle');
+  const n = await nextCount(store, 'handle:' + base.toLowerCase());
+  if (n <= 99) return n === 1 ? base : base + ' #' + n;
+  const idx = n - 99;
+  return idx === 1 ? ('Sir Big Head ' + base) : ('Sir Big Head ' + base + ' #' + idx);
+}
+
+/* ---------- Contact messages — a visitor can message Red directly ---------- */
+async function addContactMessage(store, { email, message, clientIp }) {
+  const clean = String(message || '').trim().slice(0, 2000);
+  if (!clean) throw new Error('empty message');
+  const em = String(email || '').trim().slice(0, 200);
+  await update(store, 'contact:list', { list: [] }, (cur) => ({
+    list: [...cur.list, { email: em, message: clean, ip: clientIp || 'unknown', ts: Date.now() }].slice(-500),
+  }));
+}
+
+/* ---------- Site analytics — lightweight event log, dev-only to read.
+   Logs every event the page sends (clicks, nav, page views) with IP and
+   time; summarized, never replayed as raw per-visitor detail beyond IP. */
+async function trackEvent(store, { event, path, clientIp }) {
+  const ev = String(event || '').trim().slice(0, 80) || 'unknown';
+  const p = String(path || '').trim().slice(0, 200);
+  await update(store, 'analytics:log', { list: [] }, (cur) => ({
+    list: [...cur.list, { event: ev, path: p, ip: clientIp || 'unknown', ts: Date.now() }].slice(-3000),
+  }));
+}
+function summarizeAnalytics(list) {
+  const byEvent = {};
+  list.forEach(e => { byEvent[e.event] = (byEvent[e.event] || 0) + 1; });
+  const uniqueIPs = new Set(list.map(e => e.ip)).size;
+  return { totalEvents: list.length, uniqueVisitors: uniqueIPs, byEvent, recent: list.slice(-50).reverse() };
+}
+
 /* ---------- small helpers ---------- */
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 const json = (obj, status = 200) =>
@@ -359,7 +433,7 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         });
       }
       if (req.method === 'POST' && route === 'badge') {
-        const { license, main, shadow, glow } = await req.json();
+        const { license, main, shadow, glow, handle } = await req.json();
         const lic = license ? await licenseFrom(license) : null;
         if (!lic) return json({ error: 'invalid license' }, 401);
         if (!isHex6(main) || !isHex6(shadow)) return json({ error: 'colors must be #rrggbb' }, 400);
@@ -368,7 +442,9 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         const key = 'badge:' + lic.id;
         const existing = await store.get(key);
         if (existing) return json({ ok: true, locked: true, colors: existing.value }); // already chosen — permanent, by Red's call
-        const colors = { main, shadow, glow: g, ts: Date.now() };
+        let assignedHandle = null;
+        if (handle) { try { assignedHandle = await claimHandle(store, handle); } catch {} }
+        const colors = { main, shadow, glow: g, handle: assignedHandle, ts: Date.now() };
         const won = await store.put(key, colors, { ifNew: true });
         const final = won ? colors : (await store.get(key)).value;
         return json({ ok: true, locked: true, colors: final });
@@ -402,6 +478,67 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         await update(store, 'forum:' + room, { posts: [] }, (cur) => ({ posts: [...cur.posts, post].slice(-POST_LIMIT) }));
         if (lic && (lic.tier === 'artist' || lic.tier === 'guardian')) await touchSeat(store, lic.tier, lic.id);
         return json({ ok: true, post });
+      }
+
+      // ----- Handles: member display names, deduped per Red's "Sir Big Head" rule -----
+      if (req.method === 'POST' && route === 'handle') {
+        const { name } = await req.json();
+        try { return json({ ok: true, handle: await claimHandle(store, name) }); }
+        catch (e) { return json({ error: String(e.message || e) }, 400); }
+      }
+
+      // ----- Contact Red directly from the site -----
+      if (req.method === 'POST' && route === 'contact') {
+        const { email, message } = await req.json();
+        try { await addContactMessage(store, { email, message, clientIp }); return json({ ok: true }); }
+        catch (e) { return json({ error: String(e.message || e) }, 400); }
+      }
+
+      // ----- Analytics: fire-and-forget event log from the page -----
+      if (req.method === 'POST' && route === 'track') {
+        const { event, path } = await req.json();
+        await trackEvent(store, { event, path, clientIp });
+        return json({ ok: true });
+      }
+
+      // ----- Redeem one of Red's minted access codes -----
+      if (req.method === 'POST' && route === 'redeem') {
+        const { code } = await req.json();
+        const rec = await redeemCode(store, String(code || '').toUpperCase());
+        if (!rec) return json({ error: 'invalid or expired code' }, 400);
+        return json({ ok: true, kind: rec.kind });
+      }
+
+      // ----- Red-only dev routes: mint/list/toggle codes, read contacts + analytics -----
+      if (req.method === 'POST' && route === 'dev-codes-mint') {
+        const { u, p, kind, expiresAt, note } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        try { return json({ ok: true, code: await mintCode(store, { kind, expiresAt, note }) }); }
+        catch (e) { return json({ error: String(e.message || e) }, 400); }
+      }
+      if (req.method === 'POST' && route === 'dev-codes-list') {
+        const { u, p } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        return json({ codes: await listCodes(store) });
+      }
+      if (req.method === 'POST' && route === 'dev-codes-toggle') {
+        const { u, p, code, active } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        const rec = await setCodeActive(store, code, active);
+        if (!rec) return json({ error: 'unknown code' }, 404);
+        return json({ ok: true, code: rec });
+      }
+      if (req.method === 'POST' && route === 'dev-contacts') {
+        const { u, p } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        const rec = await store.get('contact:list');
+        return json({ messages: rec ? rec.value.list.slice().reverse() : [] });
+      }
+      if (req.method === 'POST' && route === 'dev-analytics') {
+        const { u, p } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        const rec = await store.get('analytics:log');
+        return json(summarizeAnalytics(rec ? rec.value.list : []));
       }
 
       // ----- Lockout appeal message (the person explains themselves; only Red can lift it) -----
