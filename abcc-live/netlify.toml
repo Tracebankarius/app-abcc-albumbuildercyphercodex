@@ -3,3 +3,13 @@
 
 [functions]
   node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/REDDEV4444"
+  to = "/index.html"
+  status = 200
+
+[[redirects]]
+  from = "/reddev4444"
+  to = "/index.html"
+  status = 200
