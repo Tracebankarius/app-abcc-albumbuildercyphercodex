@@ -172,14 +172,18 @@ var NAMES=Object.keys(MOTIFS);
    Dimensions of Integrated Development, used here as real parameters rather than as
    seventy-one hand-drawn variants: one theme, genuinely re-coloured and re-animated
    by the same two tables every time, is the Codex's own "integrate proportions" method. */
+/* All seven stay in the site's own luminescent blue family (matching the blue accent
+   elsewhere on the page) rather than the traditional rainbow — Red's call. The chakras
+   are still told apart, just through light and weight (deep/dim at the root, brightest
+   and most delicate at the crown) instead of hue. */
 var CHAKRAS=[
-  {name:'Root',    rgb:[255,70,70]},
-  {name:'Sacral',  rgb:[255,150,60]},
-  {name:'Solar',   rgb:[255,220,70]},
-  {name:'Heart',   rgb:[90,255,160]},
+  {name:'Root',    rgb:[60,140,200]},
+  {name:'Sacral',  rgb:[75,165,220]},
+  {name:'Solar',   rgb:[90,185,235]},
+  {name:'Heart',   rgb:[105,200,245]},
   {name:'Throat',  rgb:[127,216,255]},
-  {name:'ThirdEye',rgb:[120,130,255]},
-  {name:'Crown',   rgb:[200,130,255]}
+  {name:'ThirdEye',rgb:[160,225,255]},
+  {name:'Crown',   rgb:[200,238,255]}
 ];
 var DIMENSIONS={
   physical: {rotMul:.55, pulseMul:.6,  glowMul:.8,  widthMul:1.25, alphaMul:1.0},
@@ -203,8 +207,12 @@ var rgb=chakra.rgb;
 /* corner anchor at the Codex's own golden point (38.2% / 61.8% in from the chosen edges) */
 var cornerX=rnd()<.5?.382:.618, cornerY=rnd()<.5?.382:.618;
 var scalePortion=.46+rnd()*.14; /* big: 46%-60% of the shorter side */
-var rotDir=rnd()<.5?1:-1, rotSpeed=(.01+rnd()*.018)*dim.rotMul;
-var pulseAmp=(.02+rnd()*.03)*dim.pulseMul, pulseFreq=.12+rnd()*.18, pulsePhase=rnd()*P2;
+var rotDir=rnd()<.5?1:-1, rotSpeed=(.006+rnd()*.01)*dim.rotMul;
+/* Two slow, slightly-detuned waves layered together instead of one clean sine: the motion
+   never repeats on a simple cycle, stays small enough that it reads as still while you're
+   looking at it, and only shows itself once you look away and back — no obvious "breathing". */
+var pA1=(.008+rnd()*.012)*dim.pulseMul, pF1=.045+rnd()*.05, pP1=rnd()*P2;
+var pA2=(.004+rnd()*.007)*dim.pulseMul, pF2=.11+rnd()*.09,  pP2=rnd()*P2;
 var rot0=rnd()*P2;
 var start=performance.now(),raf=null;
 
@@ -213,7 +221,7 @@ function draw(t){
   var R=Math.min(W,H)*scalePortion;
   g.save();
   g.translate(W*cornerX,H*cornerY);
-  var pulse=1+pulseAmp*Math.sin(t*pulseFreq+pulsePhase);
+  var pulse=1+pA1*Math.sin(t*pF1+pP1)+pA2*Math.sin(t*pF2+pP2);
   g.rotate(rot0+rotDir*rotSpeed*t);g.scale(R*pulse,R*pulse);
   var a1=(.5*dim.alphaMul).toFixed(3),a2=(.95*dim.alphaMul).toFixed(3);
   g.lineWidth=(1.1*dim.widthMul)/(R*pulse);
