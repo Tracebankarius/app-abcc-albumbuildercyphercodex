@@ -213,13 +213,16 @@ async function showCoverPipOverlay(welcomeMsg){
     <input type="range" id="pipShadow" min="0" max="360" value="260" style="width:85%;margin-left:22px;margin-bottom:14px;">
     <label style="display:block;font-size:11px;opacity:.75;text-align:left;margin-bottom:4px;">Luminosity / glow</label>
     <input type="range" id="pipGlow" min="10" max="100" value="60" style="width:100%;margin-bottom:18px;">
+    <label style="display:block;font-size:11px;opacity:.75;text-align:left;margin-bottom:4px;">Your handle (optional)</label>
+    <input type="text" id="pipHandle" maxlength="60" placeholder="Pick a name — duplicates get numbered" style="width:100%;margin-bottom:14px;padding:8px;border-radius:6px;border:1px solid #2e4a5c;background:#111;color:#bfeeff;font:inherit;">
     <p style="font-size:11px;opacity:.6;margin:0 0 14px;">Once saved this is permanent — it's your signature, so take your time.</p>
     <button id="pipSave" style="background:linear-gradient(145deg,#3fd0ff,#1d6f8c);border:none;color:#06060a;border-radius:8px;padding:9px 20px;cursor:pointer;font-weight:600;">Lock it in</button>
   </div>`;
   document.body.appendChild(ov);
 
   const mainEl = document.getElementById('pipMain'), shadowEl = document.getElementById('pipShadow'),
-        glowEl = document.getElementById('pipGlow'), prevEl = document.getElementById('pipPreview');
+        glowEl = document.getElementById('pipGlow'), prevEl = document.getElementById('pipPreview'),
+        handleEl = document.getElementById('pipHandle');
   function redraw(){
     main = hslToHex(+mainEl.value, 85, 60);
     shadow = hslToHex(+shadowEl.value, 85, 45);
@@ -229,10 +232,13 @@ async function showCoverPipOverlay(welcomeMsg){
   mainEl.oninput = redraw; shadowEl.oninput = redraw; glowEl.oninput = redraw;
 
   document.getElementById('pipSave').onclick = async () => {
-    const res = await apiCall('badge', { license: lic, main, shadow, glow }, 9000);
+    const res = await apiCall('badge', { license: lic, main, shadow, glow, handle: handleEl.value.trim() || undefined }, 9000);
     if(res && res.ok && res.data){
-      ov.innerHTML = '<div style="color:#bfeeff;text-align:center;padding:30px;">Locked in — that\'s your signature now.</div>';
-      setTimeout(() => ov.remove(), 2600);
+      const assigned = res.data.colors && res.data.colors.handle;
+      ov.innerHTML = '<div style="color:#bfeeff;text-align:center;padding:30px;">Locked in — that\'s your signature now.'
+        + (assigned ? `<br><span style="opacity:.8;font-size:13px;">You're known here as <b>${assigned.replace(/[<>&]/g,'')}</b>.</span>` : '')
+        + '</div>';
+      setTimeout(() => ov.remove(), 3200);
     } else {
       alert('Could not save your colors — try again in a moment.');
     }
@@ -669,15 +675,177 @@ function maybeShowTutorial(){
   );
 }
 
-/* ================= DEV DASHBOARD ================= */
+/* ================= DEV DASHBOARD =================
+   Alt+Shift+D asks for the dev login once, then opens a real dashboard:
+   mint/list/toggle access codes, read contact messages, and a rolling
+   analytics summary (event counts + unique visitors). Nothing here is
+   guessed — every number comes straight from the server. */
+async function devPost(route, u, p, extra){
+  return apiCall(route, { u, p, ...(extra||{}) }, 9000);
+}
+function devRow(label, value){
+  return `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #1d2d38;font-size:12px;">
+    <span style="opacity:.7;">${label}</span><span style="color:#bfeeff;text-align:right;">${value}</span></div>`;
+}
+async function openDevDashboard(u, p){
+  if(document.getElementById('devDashOverlay')) return;
+  const ov = document.createElement('div');
+  ov.id = 'devDashOverlay';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.95);overflow-y:auto;padding:20px;color:#bfeeff;';
+  ov.innerHTML = `<div style="max-width:560px;margin:0 auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h2 style="margin:0;color:#bfeeff;">Dev Dashboard</h2>
+      <button id="devClose" style="background:none;border:1px solid #2e4a5c;color:#6f9cb5;border-radius:8px;padding:6px 12px;cursor:pointer;">Close</button>
+    </div>
+    <div style="background:rgba(8,10,20,.8);border:1px solid #2e4a5c;border-radius:12px;padding:14px;margin-bottom:14px;">
+      <h3 style="margin:0 0 8px;font-size:14px;color:#3fd0ff;">Mint an access code</h3>
+      <select id="devKind" style="width:100%;margin-bottom:8px;padding:7px;border-radius:6px;border:1px solid #2e4a5c;background:#111;color:#bfeeff;">
+        <option value="full_access">Full access</option>
+        <option value="founder_access">Founder access</option>
+        <option value="artist_access">Artist access</option>
+        <option value="guardian_access">Guardian access</option>
+        <option value="lifetime_access">Lifetime access</option>
+        <option value="beta_tester">Beta tester</option>
+      </select>
+      <input id="devNote" type="text" placeholder="Note (optional)" style="width:100%;margin-bottom:8px;padding:7px;border-radius:6px;border:1px solid #2e4a5c;background:#111;color:#bfeeff;font:inherit;">
+      <label style="display:block;font-size:11px;opacity:.7;margin-bottom:4px;">Expires (leave blank for no time limit)</label>
+      <input id="devExpiry" type="date" style="width:100%;margin-bottom:10px;padding:7px;border-radius:6px;border:1px solid #2e4a5c;background:#111;color:#bfeeff;font:inherit;">
+      <button id="devMint" style="background:linear-gradient(145deg,#3fd0ff,#1d6f8c);border:none;color:#06060a;border-radius:8px;padding:8px 16px;cursor:pointer;font-weight:600;">Mint code</button>
+    </div>
+    <div id="devCodesBox" style="background:rgba(8,10,20,.8);border:1px solid #2e4a5c;border-radius:12px;padding:14px;margin-bottom:14px;">
+      <h3 style="margin:0 0 8px;font-size:14px;color:#3fd0ff;">Active codes</h3>
+      <div id="devCodesList">Loading…</div>
+    </div>
+    <div id="devContactsBox" style="background:rgba(8,10,20,.8);border:1px solid #2e4a5c;border-radius:12px;padding:14px;margin-bottom:14px;">
+      <h3 style="margin:0 0 8px;font-size:14px;color:#3fd0ff;">Messages to you</h3>
+      <div id="devContactsList">Loading…</div>
+    </div>
+    <div style="background:rgba(8,10,20,.8);border:1px solid #2e4a5c;border-radius:12px;padding:14px;">
+      <h3 style="margin:0 0 8px;font-size:14px;color:#3fd0ff;">Site analytics</h3>
+      <div id="devAnalytics">Loading…</div>
+    </div>
+  </div>`;
+  document.body.appendChild(ov);
+  document.getElementById('devClose').onclick = () => ov.remove();
+
+  async function refreshCodes(){
+    const r = await devPost('dev-codes-list', u, p);
+    const box = document.getElementById('devCodesList');
+    if(!r || !r.ok || !r.data){ box.textContent = 'Could not load.'; return; }
+    const codes = r.data.codes || [];
+    if(!codes.length){ box.innerHTML = '<p style="opacity:.6;font-size:12px;">No codes minted yet.</p>'; return; }
+    box.innerHTML = codes.map(c => `
+      <div style="border-bottom:1px solid #1d2d38;padding:8px 0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <b style="letter-spacing:1px;">${c.code}</b>
+          <span style="font-size:11px;opacity:.7;">${c.kind}${c.active?'':' · off'}</span>
+        </div>
+        <div style="font-size:11px;opacity:.6;margin:3px 0;">${c.note?esc(c.note)+' · ':''}used ${c.uses}× ${c.expiresAt?('· expires '+new Date(c.expiresAt).toLocaleDateString()):'· no time limit'}</div>
+        <div style="display:flex;gap:6px;">
+          <button data-code="${c.code}" class="devShare" style="font-size:11px;background:none;border:1px solid #2e4a5c;color:#6f9cb5;border-radius:6px;padding:3px 8px;cursor:pointer;">Copy</button>
+          <button data-code="${c.code}" data-active="${c.active?'0':'1'}" class="devToggle" style="font-size:11px;background:none;border:1px solid #2e4a5c;color:#6f9cb5;border-radius:6px;padding:3px 8px;cursor:pointer;">${c.active?'Turn off':'Turn on'}</button>
+        </div>
+      </div>`).join('');
+    box.querySelectorAll('.devShare').forEach(b => b.onclick = () => {
+      navigator.clipboard?.writeText(b.dataset.code).then(()=>alert('Copied: '+b.dataset.code)).catch(()=>alert(b.dataset.code));
+    });
+    box.querySelectorAll('.devToggle').forEach(b => b.onclick = async () => {
+      await devPost('dev-codes-toggle', u, p, { code: b.dataset.code, active: b.dataset.active==='1' });
+      refreshCodes();
+    });
+  }
+  async function refreshContacts(){
+    const r = await devPost('dev-contacts', u, p);
+    const box = document.getElementById('devContactsList');
+    if(!r || !r.ok || !r.data){ box.textContent = 'Could not load.'; return; }
+    const msgs = r.data.messages || [];
+    box.innerHTML = msgs.length ? msgs.slice(0,30).map(m => `
+      <div style="border-bottom:1px solid #1d2d38;padding:8px 0;font-size:12px;">
+        <div style="opacity:.6;">${new Date(m.ts).toLocaleString()} ${m.email?('· '+esc(m.email)):''} · ${esc(m.ip)}</div>
+        <div>${esc(m.message)}</div>
+      </div>`).join('') : '<p style="opacity:.6;font-size:12px;">No messages yet.</p>';
+  }
+  async function refreshAnalytics(){
+    const r = await devPost('dev-analytics', u, p);
+    const box = document.getElementById('devAnalytics');
+    if(!r || !r.ok || !r.data){ box.textContent = 'Could not load.'; return; }
+    const { totalEvents, uniqueVisitors, byEvent } = r.data;
+    box.innerHTML = devRow('Total events logged', totalEvents) + devRow('Unique visitor IPs', uniqueVisitors)
+      + Object.entries(byEvent||{}).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([k,v]) => devRow(esc(k), v)).join('');
+  }
+  document.getElementById('devMint').onclick = async () => {
+    const kind = document.getElementById('devKind').value;
+    const note = document.getElementById('devNote').value.trim();
+    const exp = document.getElementById('devExpiry').value;
+    const expiresAt = exp ? new Date(exp+'T23:59:59').getTime() : null;
+    const r = await devPost('dev-codes-mint', u, p, { kind, note, expiresAt });
+    if(r && r.ok && r.data && r.data.code){ document.getElementById('devNote').value=''; refreshCodes(); }
+    else alert('Could not mint that code.');
+  };
+  refreshCodes(); refreshContacts(); refreshAnalytics();
+}
 document.addEventListener('keydown', (e)=>{
   if(e.altKey && e.shiftKey && e.key.toUpperCase()==='D'){
     const u = prompt('User:'); const p = prompt('Pass:');
     if(u===null || p===null) return;
     sha256((u||'').trim().toUpperCase()+':'+(p||'').trim().toUpperCase()).then(hx=>{
       if(hx==='16afa9744e64fcaf961230ac25eab5be9669bb0a25c69f9c598660bfff5d9989'){
-        alert(`Assets loaded — ${ART_POOL.length} images, ${VIDEO_POOL.length} videos, all cycling.`);
+        openDevDashboard(u, p);
+      } else {
+        alert('Wrong login.');
       }
     });
   }
+});
+
+/* ================= CONTACT THE DEVELOPER =================
+   A small, always-present way to reach Red directly — his own request:
+   "somewhere on the website for people to contact the developer." */
+(function addContactButton(){
+  const btn = document.createElement('button');
+  btn.textContent = '✉';
+  btn.title = 'Contact the developer';
+  btn.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:150;width:40px;height:40px;border-radius:50%;'+
+    'background:rgba(8,10,20,.85);border:1px solid #2e4a5c;color:#6f9cb5;font-size:16px;cursor:pointer;';
+  btn.onclick = () => {
+    if(document.getElementById('contactOverlay')) return;
+    const ov = document.createElement('div');
+    ov.id = 'contactOverlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:24px;';
+    ov.innerHTML = `<div style="max-width:380px;width:100%;border:1px solid #2e4a5c;border-radius:16px;padding:20px;background:rgba(8,10,20,.92);color:#bfeeff;">
+      <h3 style="margin:0 0 10px;color:#bfeeff;">Message the developer</h3>
+      <input id="contactEmail" type="text" placeholder="Your email (optional)" style="width:100%;margin-bottom:6px;padding:8px;border-radius:6px;border:1px solid #2e4a5c;background:#111;color:#bfeeff;font:inherit;">
+      <textarea id="contactMsg" rows="5" placeholder="What's on your mind?" style="width:100%;padding:8px;border-radius:6px;border:1px solid #2e4a5c;background:#111;color:#bfeeff;font:inherit;"></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">
+        <button id="contactCancel" style="background:none;border:1px solid #2e4a5c;color:#6f9cb5;border-radius:8px;padding:8px 14px;cursor:pointer;">Close</button>
+        <button id="contactSend" style="background:linear-gradient(145deg,#3fd0ff,#1d6f8c);border:none;color:#06060a;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600;">Send</button>
+      </div>
+    </div>`;
+    document.body.appendChild(ov);
+    document.getElementById('contactCancel').onclick = () => ov.remove();
+    document.getElementById('contactSend').onclick = async () => {
+      const email = document.getElementById('contactEmail').value.trim();
+      const message = document.getElementById('contactMsg').value.trim();
+      if(!message){ alert('Write a message first.'); return; }
+      const r = await apiCall('contact', { email, message }, 9000);
+      if(r && r.ok){ ov.innerHTML = '<div style="color:#bfeeff;text-align:center;padding:30px;">Sent — thanks.</div>'; setTimeout(()=>ov.remove(), 2200); }
+      else alert('Could not send that just now — try again in a moment.');
+    };
+  };
+  document.body.appendChild(btn);
+})();
+
+/* ================= LIGHTWEIGHT ANALYTICS =================
+   Fire-and-forget: every nav click and every button press logs one event
+   (name + current path + server-side IP). Never blocks the UI — if it fails,
+   nothing happens and nothing is retried. */
+function track(eventName){
+  try{ apiCall('track', { event: eventName, path: location.pathname }, 4000); }catch(e){}
+}
+track('page_view');
+document.addEventListener('click', (e)=>{
+  const b = e.target.closest('button, .navbtn');
+  if(!b) return;
+  const label = b.dataset.view ? ('nav:'+b.dataset.view) : (b.id ? ('click:'+b.id) : 'click:button');
+  track(label);
 });
