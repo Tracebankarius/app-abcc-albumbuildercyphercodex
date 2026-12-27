@@ -846,24 +846,41 @@ async function openDevDashboard(u, p){
     if(!r || !r.ok || !r.data){ return; }
     const blocks = r.data.blocks || [];
     const active = blocks.filter(b => b.active);
+    const unacked = active.filter(b => !b.acknowledged);
     if(active.length){
-      frame.classList.add('devAlertPulse');
       box.style.display = 'block';
-      list.innerHTML = active.map(b => `
-        <div style="border-bottom:1px solid #6b2a2a;padding:7px 0;font-size:12px;">
-          <div><b>${esc(b.ip)}</b> — ${esc(b.reason||'unauthorized change attempt')}</div>
-          <div style="opacity:.65;margin:2px 0 6px;">${new Date(b.ts).toLocaleString()}</div>
-          <button data-ip="${esc(b.ip)}" class="devUnblock" style="font-size:11px;background:none;border:1px solid #ff8a8a;color:#ff8a8a;border-radius:6px;padding:3px 8px;cursor:pointer;">Lift this lockout</button>
-        </div>`).join('');
+      list.innerHTML = active.map(b => {
+        const appeal = (b.appeals && b.appeals[0]) || null;
+        const contactLine = appeal
+          ? `Contact: ${appeal.email ? esc(appeal.email) : '(no email given)'} — &ldquo;${esc(appeal.message).slice(0,220)}&rdquo;`
+          : 'No message from them yet.';
+        return `
+        <div style="border-bottom:1px solid #6b2a2a;padding:7px 0;font-size:12px;${b.acknowledged?'opacity:.55;':''}">
+          <div><b>IP: ${esc(b.ip)}</b> — ${esc(b.reason||'unauthorized change attempt')}${b.acknowledged?' · cleared':''}</div>
+          <div style="opacity:.65;margin:2px 0 4px;">${new Date(b.ts).toLocaleString()}</div>
+          <div style="opacity:.85;margin:0 0 6px;">${contactLine}</div>
+          <div style="display:flex;gap:6px;">
+            ${b.acknowledged ? '' : `<button data-ip="${esc(b.ip)}" class="devAck" style="font-size:11px;background:none;border:1px solid #6f9cb5;color:#6f9cb5;border-radius:6px;padding:3px 8px;cursor:pointer;">Clear alert</button>`}
+            <button data-ip="${esc(b.ip)}" class="devUnblock" style="font-size:11px;background:none;border:1px solid #ff8a8a;color:#ff8a8a;border-radius:6px;padding:3px 8px;cursor:pointer;">Lift this lockout</button>
+          </div>
+        </div>`;
+      }).join('');
+      list.querySelectorAll('.devAck').forEach(b => b.onclick = async () => {
+        await devPost('dev-blocks-ack', u, p, { ip: b.dataset.ip });
+        refreshSecurity();
+      });
       list.querySelectorAll('.devUnblock').forEach(b => b.onclick = async () => {
         await devPost('dev-unblock', u, p, { ip: b.dataset.ip });
         refreshSecurity();
       });
     } else {
-      frame.classList.remove('devAlertPulse');
       box.style.display = 'none';
       list.innerHTML = '';
     }
+    // Only an unacknowledged active lockout keeps the frame pulsing — once
+    // Red clears it, the record stays listed above (greyed out) but the
+    // alert goes quiet, same as he asked for.
+    if(unacked.length){ frame.classList.add('devAlertPulse'); } else { frame.classList.remove('devAlertPulse'); }
   }
   document.getElementById('devMint').onclick = async () => {
     const kind = document.getElementById('devKind').value;
