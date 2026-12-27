@@ -35,6 +35,19 @@ const ROOMS = {
 };
 const POST_LIMIT = 200; // keep each room's stored history bounded
 
+// A short, pre-written message the locked-out visitor is handed to explain
+// themselves. Red's own words, verbatim.
+const APPEAL_PREFILL = "I was trying to do something I shouldn't have been doing to your website, and now my IP address is locked out. Here is why I think that should be undone, even though I don't deserve it.";
+
+// The same dev credential hash already used for the hidden Alt+Shift+D asset
+// dashboard in app2.js — reused here so Red (and only Red) can review appeals
+// and lift a lockout, without a second password to remember.
+const DEV_HASH = '16afa9744e64fcaf961230ac25eab5be9669bb0a25c69f9c598660bfff5d9989';
+async function checkDev(u, p) {
+  const h = crypto.createHash('sha256').update((u || '').trim().toUpperCase() + ':' + (p || '').trim().toUpperCase()).digest('hex');
+  return h === DEV_HASH;
+}
+
 /* ---------- small helpers ---------- */
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
 const json = (obj, status = 200) =>
@@ -109,6 +122,31 @@ async function seatStatus(store, tier) {
 // before this is ever called for a brand-new seat.
 async function touchSeat(store, tier, licId) {
   await update(store, 'seats:' + tier, {}, (map) => ({ ...map, [licId]: Date.now() }));
+}
+
+/* ---------- IP lockout (security feature per Red's spec) -----------------
+   Only Guardians Red has personally, specifically written permission for may
+   change anything on the site. Nothing here plants code on anyone's machine —
+   that was explicitly ruled out. All it does, server-side, to an IP that is
+   caught attempting an action it has no permission for:
+     1. blocks that one action
+     2. locks the IP out of the whole /api surface, permanently
+     3. hands back a flag the page turns into a message form, pre-filled with
+        Red's own line, so the person can explain themselves and ask to be
+        let back in
+   Only Red (via the same hidden dev credential used elsewhere) can lift a
+   lockout — nothing here auto-expires or auto-forgives. */
+async function isBlocked(store, ip) {
+  if (!ip) return false;
+  const rec = await store.get('blocked:' + ip);
+  return !!(rec && rec.value && rec.value.active);
+}
+async function blockIP(store, ip, reason) {
+  if (!ip) return;
+  await store.put('blocked:' + ip, { active: true, reason, ts: Date.now() });
+}
+async function unblockIP(store, ip) {
+  await store.put('blocked:' + ip, { active: false, ts: Date.now() });
 }
 
 /* ---------- signing (ECDSA P-256; the page verifies with WebCrypto) ---------- */
@@ -208,10 +246,16 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
     return !def.write || def.write.includes(tier);
   }
 
-  async function handle(req) {
+  async function handle(req, clientIp) {
     const url = new URL(req.url);
     const route = url.pathname.replace(/^\/api\//, '').replace(/\/$/, '');
     try {
+      // A previously-locked IP gets the same blocked response from every route
+      // except the appeal message itself and Red's own dev-only recovery routes.
+      if (clientIp && !['appeal', 'dev-appeals', 'dev-unblock'].includes(route) && await isBlocked(store, clientIp)) {
+        return json({ blocked: true, appealPrefill: APPEAL_PREFILL }, 423);
+      }
+
       if (req.method === 'GET' && route === 'pubkey') return json({ jwk: (await getKeys(store)).jwk });
       if (req.method === 'GET' && route === 'status') {
         const mints = (await store.get('mintCounter'))?.value.n || 0;
@@ -294,7 +338,13 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         const { room, license, name, text } = await req.json();
         if (!ROOMS[room]) return json({ error: 'unknown room' }, 404);
         const lic = license ? await licenseFrom(license) : null;
-        if (!canWrite(room, lic?.tier)) return json({ error: 'not your room' }, 403);
+        if (!canWrite(room, lic?.tier)) {
+          // An attempt to post somewhere not permitted is exactly the kind of
+          // unauthorized alteration Red's security feature targets: block,
+          // don't just refuse.
+          await blockIP(store, clientIp, 'unauthorized forum write: ' + room);
+          return json({ blocked: true, appealPrefill: APPEAL_PREFILL }, 423);
+        }
         const clean = String(text || '').trim().slice(0, 1200);
         if (!clean) return json({ error: 'empty post' }, 400);
         const who = String(name || (lic ? lic.tier : 'Guest')).trim().slice(0, 40) || 'Guest';
@@ -302,6 +352,32 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         await update(store, 'forum:' + room, { posts: [] }, (cur) => ({ posts: [...cur.posts, post].slice(-POST_LIMIT) }));
         if (lic && (lic.tier === 'artist' || lic.tier === 'guardian')) await touchSeat(store, lic.tier, lic.id);
         return json({ ok: true, post });
+      }
+
+      // ----- Lockout appeal message (the person explains themselves; only Red can lift it) -----
+      if (req.method === 'POST' && route === 'appeal') {
+        const { email, message } = await req.json();
+        const clean = String(message || '').trim().slice(0, 2000);
+        if (!clean) return json({ error: 'empty message' }, 400);
+        const em = String(email || '').trim().slice(0, 200);
+        await update(store, 'appeals', { list: [] }, (cur) => ({
+          list: [...cur.list, { ip: clientIp || 'unknown', email: em, message: clean, ts: Date.now() }].slice(-200),
+        }));
+        return json({ ok: true });
+      }
+      // ----- Red-only: review appeals / lift a lockout (reuses the existing dev credential) -----
+      if (req.method === 'POST' && route === 'dev-appeals') {
+        const { u, p } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        const rec = await store.get('appeals');
+        return json({ appeals: rec ? rec.value.list.slice().reverse() : [] });
+      }
+      if (req.method === 'POST' && route === 'dev-unblock') {
+        const { u, p, ip } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!ip) return json({ error: 'missing ip' }, 400);
+        await unblockIP(store, ip);
+        return json({ ok: true });
       }
 
       return json({ error: 'not found' }, 404);
