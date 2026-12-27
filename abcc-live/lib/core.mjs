@@ -5,10 +5,35 @@
 import crypto from 'node:crypto';
 
 const TIERS = {
-  lifetime: { amount: 333,  name: 'ABCC Lifetime' },
-  founder:  { amount: 3300, name: 'ABCC Founders Edition' },
+  lifetime: { amount: 333,   name: 'ABCC Lifetime' },
+  founder:  { amount: 3300,  name: 'ABCC Founders Edition' },
+  artist:   { amount: 9900,  name: 'ABCC Artist' },
+  guardian: { amount: 33300, name: 'ABCC Guardian' },
 };
 const FIRST_HUNDRED = 100;
+
+// Seat caps for the two limited tiers — a seat only counts against the cap while
+// its holder has been "active" (posted in a forum, or newly issued) within the
+// last 12 months; past that, the title stays with them but the seat reopens for
+// someone else to purchase (Red's call: "you still keep your title, but the
+// actual position will be offered again").
+const SEATS = { artist: 33, guardian: 12 };
+const SEAT_WINDOW_MS = 365 * 24 * 60 * 60 * 1000;
+
+// Six forum rooms, matching Red's spec: a Lifetime hall, an Artists room, a
+// Guardians room, a shared Artists+Guardians room, one open to everyone, and
+// a private Founders room. Founders can read every room (they "watch") but
+// only write in Everyone, Lifetime Hall and their own Founders room — not in
+// the Artists/Guardians seat-holder rooms.
+const ROOMS = {
+  everyone:         { name: 'Everyone',            read: null, write: null },
+  lifetime:         { name: 'Lifetime Hall',       read: ['lifetime', 'founder', 'artist', 'guardian'], write: ['lifetime', 'founder', 'artist', 'guardian'] },
+  artists:          { name: 'Artists Room',        read: ['artist', 'founder'],            write: ['artist'] },
+  guardians:        { name: 'Guardians Room',      read: ['guardian', 'founder'],          write: ['guardian'] },
+  artistsGuardians: { name: 'Artists & Guardians', read: ['artist', 'guardian', 'founder'], write: ['artist', 'guardian'] },
+  founders:         { name: 'Founders Room',       read: ['founder'],                       write: ['founder'] },
+};
+const POST_LIMIT = 200; // keep each room's stored history bounded
 
 /* ---------- small helpers ---------- */
 const b64u = (buf) => Buffer.from(buf).toString('base64url');
@@ -52,6 +77,38 @@ async function nextCount(store, key) {
     if (ok) return n;
   }
   throw new Error('counter busy, try again');
+}
+
+// Optimistic read-modify-write against one JSON blob, retried on conflict —
+// the same shape as nextCount, generalised to any transform function.
+async function update(store, key, fallback, fn) {
+  for (let i = 0; i < 30; i++) {
+    const cur = await store.get(key);
+    const value = fn(cur ? cur.value : fallback);
+    const ok = cur ? await store.put(key, value, { ifMatch: cur.etag }) : await store.put(key, value, { ifNew: true });
+    if (ok) return value;
+  }
+  throw new Error('store busy, try again');
+}
+
+/* ---------- seats (Artists / Guardians) ---------- */
+async function getSeatMap(store, tier) {
+  const rec = await store.get('seats:' + tier);
+  return rec ? rec.value : {};
+}
+function activeSeatCount(map, now = Date.now()) {
+  return Object.values(map).filter(ts => now - ts < SEAT_WINDOW_MS).length;
+}
+async function seatStatus(store, tier) {
+  const map = await getSeatMap(store, tier);
+  const taken = activeSeatCount(map);
+  return { taken, max: SEATS[tier], left: Math.max(0, SEATS[tier] - taken) };
+}
+// Marks a licence as "active" for seat-keeping purposes (new issue, or a forum
+// post). Does not enforce the cap itself — issueLicense checks that separately
+// before this is ever called for a brand-new seat.
+async function touchSeat(store, tier, licId) {
+  await update(store, 'seats:' + tier, {}, (map) => ({ ...map, [licId]: Date.now() }));
 }
 
 /* ---------- signing (ECDSA P-256; the page verifies with WebCrypto) ---------- */
@@ -111,8 +168,7 @@ export function verifyStripeSignature(rawBody, header, secret, nowSec = Math.flo
 export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
   async function issueLicense(session) {
     if (!session || session.payment_status !== 'paid') return null;
-    const tier = session.amount_total === TIERS.founder.amount ? 'founder'
-               : session.amount_total === TIERS.lifetime.amount ? 'lifetime' : null;
+    const tier = Object.keys(TIERS).find(k => TIERS[k].amount === session.amount_total) || null;
     if (!tier || session.currency !== 'aud') return null;
     const key = 'lic:' + session.id;
     const existing = await store.get(key);
@@ -121,6 +177,12 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
     const licId = crypto.randomBytes(8).toString('hex');
     const payload = { v: 1, kind: 'license', id: licId, tier, issued: Date.now() };
     if (tier === 'founder') payload.founderNo = await nextCount(store, 'founderCounter');
+    if (tier === 'artist' || tier === 'guardian') {
+      const status = await seatStatus(store, tier);
+      if (status.left <= 0) throw new Error('That tier is full right now — no seats open.');
+      await touchSeat(store, tier, licId);
+      payload.seatNo = await nextCount(store, tier + 'Counter');
+    }
     const token = signToken(priv, payload);
     const won = await store.put(key, { token }, { ifNew: true });
     if (!won) return (await store.get(key)).value.token;
@@ -137,6 +199,15 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
   }
   const isHash = (h) => typeof h === 'string' && /^[0-9a-f]{64}$/.test(h);
 
+  function canRead(room, tier) {
+    const def = ROOMS[room]; if (!def) return false;
+    return !def.read || def.read.includes(tier);
+  }
+  function canWrite(room, tier) {
+    const def = ROOMS[room]; if (!def) return false;
+    return !def.write || def.write.includes(tier);
+  }
+
   async function handle(req) {
     const url = new URL(req.url);
     const route = url.pathname.replace(/^\/api\//, '').replace(/\/$/, '');
@@ -145,11 +216,17 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
       if (req.method === 'GET' && route === 'status') {
         const mints = (await store.get('mintCounter'))?.value.n || 0;
         const founders = (await store.get('founderCounter'))?.value.n || 0;
-        return json({ minted: mints, founders, firstHundredLeft: Math.max(0, FIRST_HUNDRED - mints) });
+        const artistSeats = await seatStatus(store, 'artist');
+        const guardianSeats = await seatStatus(store, 'guardian');
+        return json({ minted: mints, founders, firstHundredLeft: Math.max(0, FIRST_HUNDRED - mints), artistSeats, guardianSeats });
       }
       if (req.method === 'POST' && route === 'checkout') {
         const { tier } = await req.json();
         const t = TIERS[tier]; if (!t) return json({ error: 'unknown tier' }, 400);
+        if (tier === 'artist' || tier === 'guardian') {
+          const status = await seatStatus(store, tier);
+          if (status.left <= 0) return json({ error: 'That tier has no open seats right now.' }, 409);
+        }
         const base = siteUrl || url.origin;
         const session = await stripe.createSession({
           mode: 'payment',
@@ -166,14 +243,16 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
       if (req.method === 'POST' && route === 'claim') {
         const { session_id } = await req.json();
         if (typeof session_id !== 'string' || !/^cs_[A-Za-z0-9_]+$/.test(session_id)) return json({ error: 'bad session' }, 400);
-        const token = await issueLicense(await stripe.getSession(session_id));
+        let token;
+        try { token = await issueLicense(await stripe.getSession(session_id)); }
+        catch (e) { return json({ error: String(e.message || e) }, 409); }
         return token ? json({ license: token }) : json({ error: 'payment not completed' }, 402);
       }
       if (req.method === 'POST' && route === 'webhook') {
         const raw = await req.text();
         if (!verifyStripeSignature(raw, req.headers.get('stripe-signature'), webhookSecret)) return json({ error: 'bad signature' }, 400);
         const evt = JSON.parse(raw);
-        if (evt.type === 'checkout.session.completed') await issueLicense(evt.data.object);
+        if (evt.type === 'checkout.session.completed') { try { await issueLicense(evt.data.object); } catch {} }
         return json({ received: true });
       }
       if (req.method === 'POST' && route === 'mint') {
@@ -200,6 +279,31 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         const copyIndex = await nextCount(store, 'copies:' + copyOf);
         return json({ receipt: await receipt({ copyOf, copyIndex, albumHash }) });
       }
+
+      // ----- Forums: six rooms, gated by licence tier -----
+      if (req.method === 'GET' && route === 'forum') {
+        const room = url.searchParams.get('room');
+        if (!ROOMS[room]) return json({ error: 'unknown room' }, 404);
+        const licToken = url.searchParams.get('license') || '';
+        const lic = licToken ? await licenseFrom(licToken) : null;
+        if (!canRead(room, lic?.tier)) return json({ error: 'not your room' }, 403);
+        const rec = await store.get('forum:' + room);
+        return json({ room, name: ROOMS[room].name, posts: rec ? rec.value.posts : [] });
+      }
+      if (req.method === 'POST' && route === 'forum') {
+        const { room, license, name, text } = await req.json();
+        if (!ROOMS[room]) return json({ error: 'unknown room' }, 404);
+        const lic = license ? await licenseFrom(license) : null;
+        if (!canWrite(room, lic?.tier)) return json({ error: 'not your room' }, 403);
+        const clean = String(text || '').trim().slice(0, 1200);
+        if (!clean) return json({ error: 'empty post' }, 400);
+        const who = String(name || (lic ? lic.tier : 'Guest')).trim().slice(0, 40) || 'Guest';
+        const post = { name: who, text: clean, tier: lic?.tier || null, ts: Date.now() };
+        await update(store, 'forum:' + room, { posts: [] }, (cur) => ({ posts: [...cur.posts, post].slice(-POST_LIMIT) }));
+        if (lic && (lic.tier === 'artist' || lic.tier === 'guardian')) await touchSeat(store, lic.tier, lic.id);
+        return json({ ok: true, post });
+      }
+
       return json({ error: 'not found' }, 404);
     } catch (e) {
       return json({ error: String(e.message || e) }, 500);
@@ -208,5 +312,4 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
   return { handle, issueLicense };
 }
 
-
-export { netlifyStore };
+export { netlifyStore, TIERS, SEATS, ROOMS };
