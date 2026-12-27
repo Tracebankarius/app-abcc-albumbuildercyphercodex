@@ -828,19 +828,28 @@ async function openDevDashboard(u, p){
   };
   refreshCodes(); refreshContacts(); refreshAnalytics();
 }
+function tryDevLogin(){
+  const u = prompt('User:'); const p = prompt('Pass:');
+  if(u===null || p===null) return;
+  sha256((u||'').trim().toUpperCase()+':'+(p||'').trim().toUpperCase()).then(hx=>{
+    if(hx==='16afa9744e64fcaf961230ac25eab5be9669bb0a25c69f9c598660bfff5d9989'){
+      openDevDashboard(u, p);
+    } else {
+      alert('Wrong login.');
+    }
+  });
+}
 document.addEventListener('keydown', (e)=>{
-  if(e.altKey && e.shiftKey && e.key.toUpperCase()==='D'){
-    const u = prompt('User:'); const p = prompt('Pass:');
-    if(u===null || p===null) return;
-    sha256((u||'').trim().toUpperCase()+':'+(p||'').trim().toUpperCase()).then(hx=>{
-      if(hx==='16afa9744e64fcaf961230ac25eab5be9669bb0a25c69f9c598660bfff5d9989'){
-        openDevDashboard(u, p);
-      } else {
-        alert('Wrong login.');
-      }
-    });
-  }
+  if(e.altKey && e.shiftKey && e.key.toUpperCase()==='D'){ tryDevLogin(); }
 });
+/* URL shortcut: albumbuildercyphercodex.com/REDDEV4444 opens the same login
+   prompt as Alt+Shift+D, so Red can reach it straight from a bookmark on his
+   phone. It's a shortcut to the login box, not a bypass — he still has to
+   type the real username and password. Needs the matching Netlify redirect
+   (see netlify.toml) so that path serves this page instead of a 404. */
+(function devUrlShortcut(){
+  if(/^\/reddev4444\/?$/i.test(location.pathname)){ tryDevLogin(); }
+})();
 
 /* ================= CONTACT THE DEVELOPER =================
    A small, always-present way to reach Red directly — his own request:
