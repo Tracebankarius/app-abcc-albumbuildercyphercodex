@@ -107,7 +107,7 @@ document.getElementById('btnGuest').onclick = enterApp;
 const NAV_BRANCHES = {
   listen: ['player','shelf'],
   build: ['forge'],
-  explore: ['chart','ledger','contest'],
+  explore: ['chart','ledger','contest','forums'],
   you: ['settings']
 };
 function branchForView(view){
@@ -142,5 +142,4 @@ document.querySelectorAll('.navbtn').forEach(b=>{
     autofitAllBrandmarks();
   };
 });
-
 
