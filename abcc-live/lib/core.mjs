@@ -235,9 +235,25 @@ async function isBlocked(store, ip) {
 async function blockIP(store, ip, reason) {
   if (!ip) return;
   await store.put('blocked:' + ip, { active: true, reason, ts: Date.now() });
+  // Keep a running index of every IP ever blocked, so the dev dashboard can
+  // list them and know whether any lockout is currently active (Red's red
+  // pulsing-frame alert reads off this).
+  await update(store, 'blocked:index', { ips: [] }, (cur) => (
+    cur.ips.includes(ip) ? cur : { ips: [...cur.ips, ip] }
+  ));
 }
 async function unblockIP(store, ip) {
   await store.put('blocked:' + ip, { active: false, ts: Date.now() });
+}
+async function listBlocks(store) {
+  const idx = await store.get('blocked:index');
+  const ips = idx ? idx.value.ips : [];
+  const out = [];
+  for (const ip of ips) {
+    const rec = await store.get('blocked:' + ip);
+    if (rec) out.push({ ip, ...rec.value });
+  }
+  return out.sort((a, b) => b.ts - a.ts);
 }
 
 /* ---------- signing (ECDSA P-256; the page verifies with WebCrypto) ---------- */
@@ -344,7 +360,7 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
     try {
       // A previously-locked IP gets the same blocked response from every route
       // except the appeal message itself and Red's own dev-only recovery routes.
-      if (clientIp && !['appeal', 'dev-appeals', 'dev-unblock'].includes(route) && await isBlocked(store, clientIp)) {
+      if (clientIp && !['appeal', 'dev-appeals', 'dev-unblock', 'dev-blocks'].includes(route) && await isBlocked(store, clientIp)) {
         return json({ blocked: true, appealPrefill: APPEAL_PREFILL }, 423);
       }
 
@@ -565,6 +581,14 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         if (!ip) return json({ error: 'missing ip' }, 400);
         await unblockIP(store, ip);
         return json({ ok: true });
+      }
+      // ----- Red-only: has anyone tripped the lockout, and who's still blocked —
+      // feeds the dashboard's red pulsing-frame alert and its unblock buttons. -----
+      if (req.method === 'POST' && route === 'dev-blocks') {
+        const { u, p } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        const blocks = await listBlocks(store);
+        return json({ blocks, activeCount: blocks.filter(b => b.active).length });
       }
 
       return json({ error: 'not found' }, 404);
