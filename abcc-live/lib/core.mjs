@@ -20,6 +20,19 @@ const FIRST_HUNDRED = 100;
 const SEATS = { artist: 33, guardian: 12 };
 const SEAT_WINDOW_MS = 365 * 24 * 60 * 60 * 1000;
 
+// Front-cover tier badge: a rune (Lifetime stands alone, no stars) plus a
+// stacked row of stars, stamped top-left on every album cover, same size the
+// badge preview showed Red. Picks so far: Lifetime = Tiwaz alone, Founders =
+// Othala + 1 silver star, Artists = Ansuz + 2 silver stars, Guardians = 3 gold
+// stars (a rune for Guardians is still open — leave null until Red picks one).
+const BADGE_RUNES = { lifetime: 5839, founder: 5855, artist: 5800, guardian: null };
+const BADGE_STARS = {
+  lifetime: { count: 0, color: null },
+  founder:  { count: 1, color: 'silver' },
+  artist:   { count: 2, color: 'silver' },
+  guardian: { count: 3, color: 'gold' },
+};
+
 // Six forum rooms, matching Red's spec: a Lifetime hall, an Artists room, a
 // Guardians room, a shared Artists+Guardians room, one open to everyone, and
 // a private Founders room. Founders can read every room (they "watch") but
@@ -236,6 +249,7 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
     return signToken(priv, { v: 1, kind: 'receipt', ts: Date.now(), ...fields });
   }
   const isHash = (h) => typeof h === 'string' && /^[0-9a-f]{64}$/.test(h);
+  const isHex6 = (v) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v);
 
   function canRead(room, tier) {
     const def = ROOMS[room]; if (!def) return false;
@@ -324,6 +338,38 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         return json({ receipt: await receipt({ copyOf, copyIndex, albumHash }) });
       }
 
+      // ----- Cover badge: the "cover PIP" — a tier rune + stars whose colors
+      // each member picks for themselves right after paying. Three choices
+      // (main color, shadow color, glow intensity) are stored once per licence
+      // and then permanently locked — no re-rolling later, by Red's call. -----
+      if (req.method === 'GET' && route === 'badge') {
+        const licToken = url.searchParams.get('license') || '';
+        const lic = licToken ? await licenseFrom(licToken) : null;
+        if (!lic) return json({ error: 'invalid license' }, 401);
+        const rec = await store.get('badge:' + lic.id);
+        return json({
+          rune: BADGE_RUNES[lic.tier] ?? null,
+          stars: BADGE_STARS[lic.tier] || { count: 0, color: null },
+          set: !!rec,
+          colors: rec ? rec.value : null,
+        });
+      }
+      if (req.method === 'POST' && route === 'badge') {
+        const { license, main, shadow, glow } = await req.json();
+        const lic = license ? await licenseFrom(license) : null;
+        if (!lic) return json({ error: 'invalid license' }, 401);
+        if (!isHex6(main) || !isHex6(shadow)) return json({ error: 'colors must be #rrggbb' }, 400);
+        const g = Math.round(Number(glow));
+        if (!Number.isFinite(g) || g < 10 || g > 100) return json({ error: 'glow must be 10-100' }, 400);
+        const key = 'badge:' + lic.id;
+        const existing = await store.get(key);
+        if (existing) return json({ ok: true, locked: true, colors: existing.value }); // already chosen — permanent, by Red's call
+        const colors = { main, shadow, glow: g, ts: Date.now() };
+        const won = await store.put(key, colors, { ifNew: true });
+        const final = won ? colors : (await store.get(key)).value;
+        return json({ ok: true, locked: true, colors: final });
+      }
+
       // ----- Forums: six rooms, gated by licence tier -----
       if (req.method === 'GET' && route === 'forum') {
         const room = url.searchParams.get('room');
@@ -388,4 +434,4 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
   return { handle, issueLicense };
 }
 
-export { netlifyStore, TIERS, SEATS, ROOMS };
+export { netlifyStore, TIERS, SEATS, ROOMS, BADGE_RUNES, BADGE_STARS };
