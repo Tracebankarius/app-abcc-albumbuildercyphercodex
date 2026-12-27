@@ -731,15 +731,36 @@ function devRow(label, value){
   return `<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid #1d2d38;font-size:12px;">
     <span style="opacity:.7;">${label}</span><span style="color:#bfeeff;text-align:right;">${value}</span></div>`;
 }
+// Red's spec: when a visitor trips the IP lockout, the whole dashboard frame
+// gently pulses red until he's dealt with it — the one deliberate carve-out
+// from the standing "no red anywhere" rule, agreed explicitly for this alert.
+function ensureDevPulseStyle(){
+  if(document.getElementById('devPulseStyle')) return;
+  const st = document.createElement('style');
+  st.id = 'devPulseStyle';
+  st.textContent = `
+    @keyframes devRedPulse {
+      0%,100% { box-shadow: 0 0 18px 2px rgba(255,40,40,.35), inset 0 0 30px rgba(255,40,40,.08); border-color: rgba(255,70,70,.5); }
+      50%     { box-shadow: 0 0 38px 10px rgba(255,40,40,.75), inset 0 0 50px rgba(255,40,40,.18); border-color: rgba(255,90,90,.9); }
+    }
+    .devAlertPulse { animation: devRedPulse 2.2s ease-in-out infinite; border: 1px solid rgba(255,70,70,.5) !important; }
+  `;
+  document.head.appendChild(st);
+}
 async function openDevDashboard(u, p){
   if(document.getElementById('devDashOverlay')) return;
+  ensureDevPulseStyle();
   const ov = document.createElement('div');
   ov.id = 'devDashOverlay';
   ov.style.cssText = 'position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.95);overflow-y:auto;padding:20px;color:#bfeeff;';
-  ov.innerHTML = `<div style="max-width:560px;margin:0 auto;">
+  ov.innerHTML = `<div id="devDashFrame" style="max-width:560px;margin:0 auto;border-radius:16px;border:1px solid transparent;padding:4px;transition:border-color .3s;">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
       <h2 style="margin:0;color:#bfeeff;">Dev Dashboard</h2>
       <button id="devClose" style="background:none;border:1px solid #2e4a5c;color:#6f9cb5;border-radius:8px;padding:6px 12px;cursor:pointer;">Close</button>
+    </div>
+    <div id="devSecurityBox" style="display:none;background:rgba(40,8,8,.8);border:1px solid #6b2a2a;border-radius:12px;padding:14px;margin-bottom:14px;">
+      <h3 style="margin:0 0 8px;font-size:14px;color:#ff8a8a;">⚠ Lockout tripped</h3>
+      <div id="devSecurityList"></div>
     </div>
     <div style="background:rgba(8,10,20,.8);border:1px solid #2e4a5c;border-radius:12px;padding:14px;margin-bottom:14px;">
       <h3 style="margin:0 0 8px;font-size:14px;color:#3fd0ff;">Mint an access code</h3>
@@ -817,6 +838,33 @@ async function openDevDashboard(u, p){
     box.innerHTML = devRow('Total events logged', totalEvents) + devRow('Unique visitor IPs', uniqueVisitors)
       + Object.entries(byEvent||{}).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([k,v]) => devRow(esc(k), v)).join('');
   }
+  async function refreshSecurity(){
+    const r = await devPost('dev-blocks', u, p);
+    const frame = document.getElementById('devDashFrame');
+    const box = document.getElementById('devSecurityBox');
+    const list = document.getElementById('devSecurityList');
+    if(!r || !r.ok || !r.data){ return; }
+    const blocks = r.data.blocks || [];
+    const active = blocks.filter(b => b.active);
+    if(active.length){
+      frame.classList.add('devAlertPulse');
+      box.style.display = 'block';
+      list.innerHTML = active.map(b => `
+        <div style="border-bottom:1px solid #6b2a2a;padding:7px 0;font-size:12px;">
+          <div><b>${esc(b.ip)}</b> — ${esc(b.reason||'unauthorized change attempt')}</div>
+          <div style="opacity:.65;margin:2px 0 6px;">${new Date(b.ts).toLocaleString()}</div>
+          <button data-ip="${esc(b.ip)}" class="devUnblock" style="font-size:11px;background:none;border:1px solid #ff8a8a;color:#ff8a8a;border-radius:6px;padding:3px 8px;cursor:pointer;">Lift this lockout</button>
+        </div>`).join('');
+      list.querySelectorAll('.devUnblock').forEach(b => b.onclick = async () => {
+        await devPost('dev-unblock', u, p, { ip: b.dataset.ip });
+        refreshSecurity();
+      });
+    } else {
+      frame.classList.remove('devAlertPulse');
+      box.style.display = 'none';
+      list.innerHTML = '';
+    }
+  }
   document.getElementById('devMint').onclick = async () => {
     const kind = document.getElementById('devKind').value;
     const note = document.getElementById('devNote').value.trim();
@@ -826,7 +874,11 @@ async function openDevDashboard(u, p){
     if(r && r.ok && r.data && r.data.code){ document.getElementById('devNote').value=''; refreshCodes(); }
     else alert('Could not mint that code.');
   };
-  refreshCodes(); refreshContacts(); refreshAnalytics();
+  refreshCodes(); refreshContacts(); refreshAnalytics(); refreshSecurity();
+  // Keep watching while the dashboard stays open, so a lockout tripped
+  // mid-session still starts the red pulse without needing a reopen.
+  const secInterval = setInterval(refreshSecurity, 10000);
+  document.getElementById('devClose').addEventListener('click', () => clearInterval(secInterval), { once: true });
 }
 function tryDevLogin(){
   const u = prompt('User:'); const p = prompt('Pass:');
