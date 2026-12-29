@@ -8,7 +8,7 @@ function myChart(){
   const out = {};
   getAlbums().filter(a => a && !a.copyOf).forEach(a => {
     const n = a.mint || a.buildNumber;
-    if(n) out[n] = { n, title:a.title||'Untitled', artist:a.artist||'Unknown', ts:a.createdAt||null };
+    if(n) out[n] = { n, title:a.title||'Untitled', artist:a.artist||'Unknown', ts:pressedAt(a) };
   });
   return out;
 }
@@ -22,7 +22,7 @@ function renderPixelGrid(){
   info.textContent = `${Object.keys(mine).length} pressed by you · ${Object.keys(theirs).filter(n=>!mine[n]).length} synced in. Tap a square to see what's there.`;
   grid.querySelectorAll('.pixel').forEach(p => p.onclick = () => {
     const n = p.dataset.n, a = mine[n]||theirs[n];
-    info.textContent = a ? `№${n} — "${a.title}" by ${a.artist}` + (a.ts ? ` · pressed ${new Date(a.ts).toLocaleDateString()}` : '') + (mine[n] ? ' · yours' : ' · synced in')
+    info.textContent = a ? `№${n} — "${a.title}" by ${a.artist}` + (a.ts ? ` · pressed ${stampText(a.ts)}` : '') + (mine[n] ? ' · yours' : ' · synced in')
       : `№${n} — not known on this phone.`;
   });
 }
