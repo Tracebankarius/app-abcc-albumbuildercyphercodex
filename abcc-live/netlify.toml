@@ -4,6 +4,13 @@
 [functions]
   node_bundler = "esbuild"
 
+# The pictures and videos are too big to upload from the phone tools, so they are
+# shown from the first ABCC site. Files placed in this site's own assets folder win.
+[[redirects]]
+  from = "/assets/*"
+  to = "https://moonlit-paletas-3d029e.netlify.app/assets/:splat"
+  status = 200
+
 [[redirects]]
   from = "/REDDEV4444"
   to = "/index.html"
