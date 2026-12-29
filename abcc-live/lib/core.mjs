@@ -248,6 +248,49 @@ async function touchSeat(store, tier, licId) {
   await update(store, 'seats:' + tier, {}, (map) => ({ ...map, [licId]: Date.now() }));
 }
 
+/* ---------- Guardian applications — a seat can't simply be bought. Someone
+   applies, Red accepts, and only then can that application open a payment.
+   `ref` (id.key) is the applicant's private handle on their application.
+   An accepted, unpaid application holds one of the 12 seats. ---------- */
+const APPS = 'guardian:applications';
+const MAX_APPS = 500;
+const APP_QUESTIONS = ['experience', 'intentions', 'excites', 'brings', 'weaknesses']; // wording lives in guardians.js
+async function getApps(store) { return (await store.get(APPS))?.value.list || []; }
+async function findApp(store, ref) {
+  const [id, key] = String(ref || '').split('.');
+  if (!id || !key) return null;
+  return (await getApps(store)).find(a => a.id === id && a.key === key) || null;
+}
+async function changeApp(store, id, fn) {
+  let out = null;
+  await update(store, APPS, { list: [] }, (cur) => {
+    out = null;
+    return { list: cur.list.map(a => (a.id === id ? (out = fn(a) || a) : a)) };
+  });
+  return out;
+}
+async function openGuardianSeats(store) {
+  const held = (await getApps(store)).filter(a => a.status === 'approved').length;
+  return Math.max(0, (await seatStatus(store, 'guardian')).left - held);
+}
+async function applyGuardian(store, { name, email, answers, clientIp }) {
+  const n = String(name || '').trim().slice(0, 60);
+  const ans = Object.fromEntries(APP_QUESTIONS.map(k => [k, String(answers?.[k] || '').trim().slice(0, 500)]));
+  const em = String(email || '').trim().slice(0, 200);
+  if (!n) throw new Error('Please add your name.');
+  if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(em)) throw new Error('Please add a working email so you can get an answer.');
+  if (APP_QUESTIONS.some(k => ans[k].length < 10)) throw new Error('Please answer every question. A sentence is enough.');
+  const app = { id: crypto.randomBytes(6).toString('hex'), key: crypto.randomBytes(16).toString('hex'),
+    name: n, email: em, answers: ans, ip: clientIp || 'unknown', ts: Date.now(), status: 'pending', sessions: [] };
+  await update(store, APPS, { list: [] }, (cur) => {
+    const waiting = cur.list.filter(a => a.status === 'pending');
+    if (waiting.some(a => a.email.toLowerCase() === em.toLowerCase())) throw new Error('There is already an application waiting from that email.');
+    if (waiting.filter(a => a.ip === app.ip).length >= 5 || cur.list.length >= MAX_APPS) throw new Error('Applications are paused right now. Please try again later.');
+    return { list: [...cur.list, app] };
+  });
+  return app.id + '.' + app.key;
+}
+
 /* ---------- IP lockout (security feature per Red's spec) -----------------
    Only Guardians Red has personally, specifically written permission for may
    change anything on the site. Nothing here plants code on anyone's machine —
@@ -370,9 +413,16 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
     const licId = crypto.randomBytes(8).toString('hex');
     const payload = { v: 1, kind: 'license', id: licId, tier, issued: Date.now() };
     if (tier === 'founder') payload.founderNo = await nextCount(store, 'founderCounter');
+    if (tier === 'guardian') {
+      // Only a payment page opened from an accepted application counts, once.
+      const app = await changeApp(store, String(session.metadata?.application || ''), (a) => (
+        a.sessions.includes(session.id) && (!a.paidSession || a.paidSession === session.id)
+          ? { ...a, status: 'paid', paidSession: session.id } : null));
+      if (!app || app.paidSession !== session.id) throw new Error('This payment is not linked to an accepted Guardian application. Please contact the site owner.');
+    }
     if (tier === 'artist' || tier === 'guardian') {
       const status = await seatStatus(store, tier);
-      if (status.left <= 0) throw new Error('That tier is full right now — no seats open.');
+      if (tier === 'artist' && status.left <= 0) throw new Error('That tier is full right now — no seats open.');
       await touchSeat(store, tier, licId);
       payload.seatNo = await nextCount(store, tier + 'Counter');
     }
@@ -421,11 +471,16 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         return json({ minted: mints, founders, firstHundredLeft: Math.max(0, FIRST_HUNDRED - mints), artistSeats, guardianSeats });
       }
       if (req.method === 'POST' && route === 'checkout') {
-        const { tier } = await req.json();
+        const { tier, application } = await req.json();
         const t = TIERS[tier]; if (!t) return json({ error: 'unknown tier' }, 400);
-        if (tier === 'artist' || tier === 'guardian') {
+        if (tier === 'artist') {
           const status = await seatStatus(store, tier);
           if (status.left <= 0) return json({ error: 'That tier has no open seats right now.' }, 409);
+        }
+        let app = null;
+        if (tier === 'guardian') {
+          app = await findApp(store, application);
+          if (!app || app.status !== 'approved') return json({ error: 'Guardian seats are by application. You can pay once yours is accepted.' }, 403);
         }
         const base = siteUrl || url.origin;
         const session = await stripe.createSession({
@@ -437,7 +492,12 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
           'line_items[0][price_data][unit_amount]': String(t.amount),
           'line_items[0][price_data][product_data][name]': t.name,
           'metadata[tier]': tier,
+          ...(app ? { 'metadata[application]': app.id, customer_email: app.email } : {}),
         });
+        if (app) {
+          const saved = await changeApp(store, app.id, (a) => (a.status === 'approved' ? { ...a, sessions: [...a.sessions, session.id] } : null));
+          if (!saved || !saved.sessions.includes(session.id)) return json({ error: 'That application is no longer open for payment.' }, 409);
+        }
         return json({ url: session.url });
       }
       if (req.method === 'POST' && route === 'claim') {
@@ -542,6 +602,31 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         await update(store, 'forum:' + room, { posts: [] }, (cur) => ({ posts: [...cur.posts, post].slice(-POST_LIMIT) }));
         if (lic && (lic.tier === 'artist' || lic.tier === 'guardian')) await touchSeat(store, lic.tier, lic.id);
         return json({ ok: true, post });
+      }
+
+      // ----- Guardian applications: apply, check the answer, and Red's decisions -----
+      if (req.method === 'POST' && route === 'guardian-apply') {
+        const { name, email, answers } = await req.json();
+        try { return json({ ok: true, ref: await applyGuardian(store, { name, email, answers, clientIp }) }); }
+        catch (e) { return json({ error: String(e.message || e) }, 400); }
+      }
+      if (req.method === 'POST' && route === 'guardian-status') {
+        const app = await findApp(store, (await req.json()).ref);
+        return app ? json({ status: app.status, name: app.name }) : json({ error: 'unknown application' }, 404);
+      }
+      if (req.method === 'POST' && route === 'dev-guardian-list') {
+        const { u, p } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        const applications = (await getApps(store)).map(a => ({ id: a.id, ref: a.id + '.' + a.key, name: a.name, email: a.email, answers: a.answers, ts: a.ts, status: a.status }));
+        return json({ applications, open: await openGuardianSeats(store) });
+      }
+      if (req.method === 'POST' && route === 'dev-guardian-decide') {
+        const { u, p, id, accept } = await req.json();
+        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (accept && await openGuardianSeats(store) <= 0) return json({ error: 'All 12 seats are taken or being held.' }, 409);
+        const app = await changeApp(store, String(id || ''), (a) => (a.status === 'paid' ? null : { ...a, status: accept ? 'approved' : 'declined' }));
+        if (!app) return json({ error: 'unknown application' }, 404);
+        return json({ ok: true, status: app.status });
       }
 
       // ----- Handles: member display names, deduped per Red's "Sir Big Head" rule -----
