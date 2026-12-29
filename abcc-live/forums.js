@@ -38,13 +38,32 @@ function forumBop(){
 }
 function forumEsc(s){ return typeof esc==='function' ? esc(s) : String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 
-let forumOpenRoom = null;
+// Membership for the forums comes only from the signed licence, never from the
+// older "unlocked" flags in this browser. The server still checks the signature.
+function forumTier(){
+  try{
+    const body = (localStorage.getItem('spindle_license')||'').split('.')[0].replace(/-/g,'+').replace(/_/g,'/');
+    const p = JSON.parse(atob(body));
+    return p && p.kind==='license' ? p.tier : 'free';
+  }catch(e){ return 'free'; }
+}
+
+let forumOpenRoom = null, forumMayPost = false;
+// Most relevant first: the person's own room, then the others they can post in,
+// then rooms they can only read, then the ones they can't use.
+const FORUM_HOME = { lifetime:'lifetime', founder:'founders', artist:'artists', guardian:'guardians' };
+function forumRank(roomId, tier){
+  if(FORUM_HOME[tier]===roomId) return 0;
+  if(forumCanWrite(roomId, tier)) return roomId==='everyone' ? 2 : 1;
+  return forumCanRead(roomId, tier) ? 3 : 4;
+}
 function renderForumList(){
   const wrap = document.getElementById('forumRooms'); if(!wrap) return;
-  const tier = getTier();
-  wrap.innerHTML = FORUM_ROOMS.map(r=>{
+  const tier = forumTier();
+  const rooms = [...FORUM_ROOMS].sort((a,b)=>forumRank(a.id,tier)-forumRank(b.id,tier));
+  wrap.innerHTML = rooms.map(r=>{
     const unlocked = forumCanRead(r.id, tier);
-    return `<button type="button" class="forumRoomCard${unlocked?'':' locked'}" data-room="${r.id}">
+    return `<button type="button" class="forumRoomCard${unlocked?'':' locked'}" data-room="${r.id}"${unlocked?'':' style="opacity:.3;background:transparent;box-shadow:none;"'}>
       <b>${unlocked?'':'🔒 '}${forumEsc(r.name)}</b><span>${forumEsc(r.blurb)}</span></button>`;
   }).join('');
   wrap.querySelectorAll('.forumRoomCard').forEach(card=>{
@@ -52,7 +71,7 @@ function renderForumList(){
   });
 }
 async function openForumRoom(roomId){
-  const tier = getTier();
+  const tier = forumTier();
   const room = FORUM_ROOMS.find(r=>r.id===roomId); if(!room) return;
   if(!forumCanRead(roomId, tier)){
     forumBop();
@@ -63,28 +82,35 @@ async function openForumRoom(roomId){
   const box = document.getElementById('forumRoomView');
   box.style.display='block';
   document.getElementById('forumRoomTitle').textContent = room.name;
-  document.getElementById('forumPostBox').style.display = forumCanWrite(roomId, tier) ? 'flex' : 'none';
+  forumMayPost = false;
+  // the post box stays hidden until the server has let this person into the room
+  document.getElementById('forumPostBox').style.display = 'none';
+  document.getElementById('forumReadOnlyNote').style.display = 'none';
+  const allowed = await loadForumPosts(roomId);
+  if(!allowed || forumOpenRoom!==roomId) return;
+  forumMayPost = forumCanWrite(roomId, tier);
+  document.getElementById('forumPostBox').style.display = forumMayPost ? 'flex' : 'none';
   document.getElementById('forumReadOnlyNote').style.display = forumCanWrite(roomId, tier) ? 'none' : 'block';
-  await loadForumPosts(roomId);
 }
 document.getElementById('forumRoomClose')?.addEventListener('click', ()=>{
-  document.getElementById('forumRoomView').style.display='none'; forumOpenRoom=null;
+  document.getElementById('forumRoomView').style.display='none'; forumOpenRoom=null; forumMayPost=false;
 });
 async function loadForumPosts(roomId){
   const lic = localStorage.getItem('spindle_license')||'';
   const list = document.getElementById('forumPostList');
   list.innerHTML = '<div style="opacity:.6;font-size:12px;">Loading…</div>';
   const r = await apiCall('forum?room='+encodeURIComponent(roomId)+(lic?'&license='+encodeURIComponent(lic):''), undefined, 8000);
-  if(!r || !r.ok || !r.data){ list.innerHTML = '<div style="opacity:.6;font-size:12px;">Could not load this room right now.</div>'; return; }
+  if(!r || !r.ok || !r.data){ list.innerHTML = '<div style="opacity:.6;font-size:12px;">Could not load this room right now.</div>'; return false; }
   const posts = r.data.posts||[];
   list.innerHTML = posts.length ? posts.map(p=>`<div class="forumPost">
       <b>${forumEsc(p.name)}${p.tier?' <span class="forumPostTier">· '+forumEsc(p.tier)+'</span>':''}</b>
       <div>${forumEsc(p.text)}</div>
       <small>${new Date(p.ts).toLocaleString()}</small></div>`).reverse().join('')
     : '<div style="opacity:.6;font-size:12px;">No posts yet — be the first in here.</div>';
+  return true;
 }
 document.getElementById('forumPostSend')?.addEventListener('click', async ()=>{
-  if(!forumOpenRoom) return;
+  if(!forumOpenRoom || !forumMayPost) return;
   const textEl = document.getElementById('forumPostText');
   const nameEl = document.getElementById('forumPostName');
   const text = textEl.value.trim(); if(!text) return;
