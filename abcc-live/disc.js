@@ -2,7 +2,7 @@
    it again to pause. The same press works on the big CD on the player. Anywhere else on that CD still smudges it. */
 (function(){
   const el = id => document.getElementById(id), disc = el('disc'), wrap = el('discWrap'), playBtn = el('playBtn'), modal = el('bookModal'), hub = el('bookHub'), say = el('bookDiscSay');
-  let holding = false, waiting = false, problem = '';
+  let holding = false, waiting = false, loading = false, turn = 0, problem = '';
   const spinning = () => disc.classList.contains('spinning');
   const openAlbum = loadAlbum, insertSound = playInsertSound, startTrack = playCurrentTrack, pressPlay = playBtn.onclick;
 
@@ -10,14 +10,16 @@
   playCurrentTrack = async function(){
     if(holding){ waiting = true; return; }
     const fresh = waiting; waiting = false; problem = '';
-    await startTrack();
-    if(!spinning() || audioEl.src !== currentTrackObjectURL) problem = currentAlbum && (currentAlbum.tracks||[]).length ? "This album's audio isn't on this device" : 'There are no tracks on this album';
+    const mine = ++turn, slow = setTimeout(() => { loading = true; show(); }, 300);
+    try { await startTrack(); } finally { clearTimeout(slow); if(mine === turn) loading = false; }
+    if(mine !== turn) return;
+    if(!spinning() || audioEl.src !== currentTrackObjectURL) problem = currentAlbum && (currentAlbum.tracks||[]).length ? "This song couldn't be loaded" : 'There are no tracks on this album';
     else if((fresh || currentTrackIdx === 0) && window.discPlayed) discPlayed();
     show();
   };
   loadAlbum = function(a, slot){
     audioEl.pause(); disc.classList.remove('spinning'); playBtn.textContent = '▶'; el('lcd').textContent = '00:00';
-    holding = true; waiting = false; problem = '';
+    turn++; loading = false; holding = true; waiting = false; problem = '';
     try { openAlbum(a, slot); } finally { holding = false; }
     if(waiting){ document.querySelector('.bookTabBtn[data-page="cover"]').click(); el('openBookBtn').click(); modal.querySelector('.bookInner').scrollTop = 0; }   // an empty case has no book to open
     el('openBookBtn').style.visibility = waiting ? '' : 'hidden';
@@ -26,6 +28,7 @@
   el('openBookBtn').style.visibility = 'hidden';
   function toggle(){
     if(!currentAlbum) return;
+    if(loading) return;
     if(waiting){ insertSound(); playCurrentTrack(); } else pressPlay();
     show();
   }
@@ -33,7 +36,7 @@
 
   function show(){
     const on = spinning(); hub.classList.toggle('on', on); hub.setAttribute('aria-label', on ? 'Pause' : 'Play');
-    say.textContent = problem || (on ? 'Playing. Press the middle to pause' : 'Press the middle of the CD to play');
+    say.textContent = loading ? 'Loading the song…' : problem || (on ? 'Playing. Press the middle to pause' : 'Press the middle of the CD to play');
   }
   window.discSay = show;
   new MutationObserver(show).observe(disc, { attributes:true, attributeFilter:['class'] }); show();
