@@ -3,18 +3,20 @@
 //   STRIPE_SECRET_KEY      (sk_test_... first, sk_live_... later)
 //   STRIPE_WEBHOOK_SECRET  (whsec_..., optional backup, from the Stripe webhook endpoint)
 import { makeApi, netlifyStore, realStripe } from '../../lib/core.mjs';
+import { withArtists } from '../../lib/artists.mjs';
 
 export const config = { path: '/api/*' };
 
 export default async (req, context) => {
   const secret = process.env.STRIPE_SECRET_KEY;
   const missing = async () => { throw new Error('Stripe key not set'); };
-  const api = makeApi({
+  const parts = {
     store: await netlifyStore(),
     stripe: secret ? realStripe(secret) : { createSession: missing, getSession: missing },
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
     siteUrl: process.env.URL || '',
-  });
+  };
+  const api = withArtists(makeApi(parts), parts);
   const clientIp = context?.ip || req.headers.get('x-nf-client-connection-ip') || '';
   return api.handle(req, clientIp);
 };
