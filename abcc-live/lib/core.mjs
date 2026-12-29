@@ -216,6 +216,19 @@ async function nextCount(store, key) {
   throw new Error('counter busy, try again');
 }
 
+// The next worldwide number and its timestamp, claimed in one step. Each stamp is
+// at least a hundredth of a second after the one before, so numbers and times
+// can never fall out of order, even when two people press at the same moment.
+async function nextStamp(store, key) {
+  for (let i = 0; i < 30; i++) {
+    const cur = await store.get(key), was = cur ? cur.value : { n: 0 };
+    const next = { n: was.n + 1, ts: Math.max(Date.now(), (Math.floor((was.ts || 0) / 10) + 1) * 10) };
+    const ok = cur ? await store.put(key, next, { ifMatch: cur.etag }) : await store.put(key, next, { ifNew: true });
+    if (ok) return next;
+  }
+  throw new Error('counter busy, try again');
+}
+
 // Optimistic read-modify-write against one JSON blob, retried on conflict —
 // the same shape as nextCount, generalised to any transform function.
 async function update(store, key, fallback, fn) {
@@ -522,12 +535,12 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
         const dedupe = 'h:' + lic.id + ':' + albumHash;
         const prior = await store.get(dedupe);
         if (prior) return json({ receipt: prior.value.receipt, repeat: true });
-        const mint = await nextCount(store, 'mintCounter');
+        const { n: mint, ts } = await nextStamp(store, 'mintCounter');
         const rec = await receipt({
-          mint, albumHash, first100: mint <= FIRST_HUNDRED,
+          mint, ts, albumHash, first100: mint <= FIRST_HUNDRED,
           founder: lic.tier === 'founder', ...(lic.founderNo ? { founderNo: lic.founderNo } : {}),
         });
-        await store.put('mint:' + mint, { licId: lic.id, albumHash, ts: Date.now() }, { ifNew: true });
+        await store.put('mint:' + mint, { licId: lic.id, albumHash, ts }, { ifNew: true });
         await store.put(dedupe, { receipt: rec, mint }, { ifNew: true });
         return json({ receipt: rec });
       }
