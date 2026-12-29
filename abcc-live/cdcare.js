@@ -122,6 +122,7 @@
   const ODDS = .03;
   tryTriggerMissing = () => false;
   function goMissing(a, slot){
+    if(slot < 0) return;                                          // someone else's album, played from its link
     const all = getAlbums(); a.missingActive = false;
     if(a.trulyGone){ if(!all.some(x => x && x.hidingGuestBuild === a.buildNumber)) a.trulyGone = false; return; }   // its hiding place has left the tower, so it comes home
     if(a.hidingGuestBuild || Math.random() >= ODDS) return;
