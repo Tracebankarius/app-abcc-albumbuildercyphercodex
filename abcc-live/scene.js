@@ -57,8 +57,9 @@ const sculpt = new THREE.Group(); scene.add(sculpt);
 const gold = new THREE.MeshStandardMaterial({ color: 0xffd064, metalness: 1, roughness: .16, envMap: env, envMapIntensity: 1.7, emissive: 0x3a2400, emissiveIntensity: .5 });
 const neon = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, .74, 1.75) });
 const core = new THREE.MeshBasicMaterial({ color: new THREE.Color(.62, 1.75, 2.1) });
-const OUT = 1.95, RING = .43, pt = (r, i) => new THREE.Vector3(r * Math.cos(Math.PI / 6 + i * Math.PI / 3), r * Math.sin(Math.PI / 6 + i * Math.PI / 3), 0);
-const outer = [0, 1, 2, 3, 4, 5].map(i => pt(OUT, i)), inner = [0, 1, 2, 3, 4, 5].map(i => pt(OUT / 2, i));
+// thirteen equal circles: one in the middle, six round it, six round those. The CD's radius is 1; its rim touches the inner six.
+const STEP = 1.43, RING = .43, pt = (r, i) => new THREE.Vector3(r * Math.cos(Math.PI / 6 + i * Math.PI / 3), r * Math.sin(Math.PI / 6 + i * Math.PI / 3), 0);
+const outer = [0, 1, 2, 3, 4, 5].map(i => pt(STEP * 2, i)), inner = [0, 1, 2, 3, 4, 5].map(i => pt(STEP, i));
 const up = new THREE.Vector3(0, 1, 0);
 function rods(pairs, radius, mat, z, sides = 12, into = sculpt) {
   const m = new THREE.InstancedMesh(new THREE.CylinderGeometry(radius, radius, 1, sides, 1, true), mat, pairs.length), o = new THREE.Object3D();
@@ -66,21 +67,28 @@ function rods(pairs, radius, mat, z, sides = 12, into = sculpt) {
   into.add(m); return m;
 }
 const pairs = (A, B, f) => A.flatMap((a, i) => B.map((b, j) => f(i, j) ? [a, b] : null)).filter(Boolean);
-// gold frame: the outer hexagon and the two great triangles
-rods(pairs(outer, outer, (i, j) => j === (i + 1) % 6), .040, gold, 0, 24);
-rods(pairs(outer, outer, (i, j) => j === (i + 2) % 6), .029, gold, .03, 24);
-// neon: every other line of Metatron's Cube, as light running behind the gold
-const lit = [...pairs(outer, inner, (i, j) => i !== j), ...pairs(inner, inner, (i, j) => i < j), ...pairs(outer, outer, (i, j) => i < j && j - i === 3)];
-rods(lit, .0105, neon, -.16, 8); rods(lit, .0042, core, -.148, 6);
-const ringG = new THREE.TorusGeometry(RING, .046, 28, 160), ballG = new THREE.SphereGeometry(.105, 48, 32);
-outer.forEach(p => {
-  const r = new THREE.Mesh(ringG, gold); r.position.copy(p); r.position.z = .02; sculpt.add(r);
-  const b = new THREE.Mesh(ballG, gold); b.position.copy(p); b.position.z = .03; sculpt.add(b);
-  const g = new THREE.Mesh(new THREE.TorusGeometry(RING - .10, .0095, 10, 120), neon); g.position.copy(p); g.position.z = -.05; sculpt.add(g);
+// Everything lies in one flat plane, so no part can slide against another as it tilts; layers are set by draw order instead of depth.
+const flat = (m, extra) => Object.assign(m.clone(), { depthTest: false, depthWrite: false }, extra);
+const goldF = flat(gold), neonF = flat(neon), coreF = flat(core), goldTop = flat(gold, { transparent: true }), etch = flat(core, { transparent: true, opacity: .30 });
+neonF.color = neon.color; // breathes together with the rest
+const layer = (m, n) => { m.renderOrder = n; return m; };
+// a line from the centre of every circle to the centre of every other. Lines that lie along a longer one are that same line.
+const frame6 = pairs(outer, outer, (i, j) => j === (i + 1) % 6), stars = pairs(outer, outer, (i, j) => j === (i + 2) % 6);
+const lit = [...pairs(outer, outer, (i, j) => j - i === 3), ...pairs(outer, inner, (i, j) => (j - i) % 3 !== 0), ...pairs(inner, inner, (i, j) => i < j && j - i !== 3)];
+layer(rods(lit, .0145, neonF, 0, 8), 1); layer(rods(lit, .0058, coreF, 0, 6), 2);
+layer(rods(stars, .034, goldF, 0, 24), 3); layer(rods(frame6, .046, goldF, 0, 24), 4);
+const face = [...lit, ...stars].map(([a, b]) => { // only the part of each line that lies over the disc
+  const d = b.clone().sub(a), A = d.dot(d), B = 2 * a.dot(d), C = a.dot(a) - .96, q = B * B - 4 * A * C; if (q <= 0) return null;
+  const u = Math.max(0, (-B - Math.sqrt(q)) / 2 / A), v = Math.min(1, (-B + Math.sqrt(q)) / 2 / A); return v - u > .01 ? [a.clone().addScaledVector(d, u), a.clone().addScaledVector(d, v)] : null;
+}).filter(Boolean);
+layer(rods(face, .0062, etch, 0, 6), 21); // the same lines, faint, across the face of the CD
+const ringG = new THREE.TorusGeometry(RING - .04, .04, 28, 160), ringN = new THREE.TorusGeometry(RING - .125, .0115, 10, 120), ballG = new THREE.SphereGeometry(.105, 48, 32);
+[...outer, ...inner].forEach(p => {
+  const n = layer(new THREE.Mesh(ringN, neonF), 5); n.position.copy(p); sculpt.add(n);
+  const r = layer(new THREE.Mesh(ringG, goldF), 6); r.position.copy(p); sculpt.add(r);
+  const b = layer(new THREE.Mesh(ballG, goldF), 7); b.position.copy(p); b.scale.setScalar(.72); sculpt.add(b);
 });
-inner.forEach(p => { const b = new THREE.Mesh(ballG, gold); b.scale.setScalar(.6); b.position.copy(p).multiplyScalar(1.155); b.position.z = .02; sculpt.add(b); });
-const halo = new THREE.Mesh(new THREE.TorusGeometry(1.055, .013, 12, 220), neon); halo.position.z = -.05; sculpt.add(halo);
-const halo2 = new THREE.Mesh(new THREE.TorusGeometry(OUT + .02, .0085, 8, 260), neon); halo2.position.z = -.25; sculpt.add(halo2);
+sculpt.add(layer(new THREE.Mesh(ringG, goldTop), 22)); // the thirteenth circle, round the hub
 
 /* ---------- the CD: light splitting off real grooves ---------- */
 const cd = new THREE.Mesh(new THREE.RingGeometry(.125, 1, 256, 1), new THREE.ShaderMaterial({
@@ -94,14 +102,14 @@ const cd = new THREE.Mesh(new THREE.RingGeometry(.125, 1, 256, 1), new THREE.Sha
       vec3 N=normalize(M*vec3(0,0,1)),R=normalize(M*vec3(rd,0)),V=normalize(cameraPosition-W);
       float g=.5+.5*sin(r*1500.),an=a+rot;
       float data=smoothstep(.375,.385,r)*smoothstep(.985,.975,r);
-      vec3 silver=vec3(.30,.33,.39),col=vec3(0.),rain=vec3(0.);float sh=0.;
+      vec3 silver=vec3(.30,.33,.39),col=vec3(0.),rain=vec3(0.),tint=vec3(0.);float sh=0.;
       vec3 L[4];L[0]=vec3(-5.+sway.x*5.,7.+sway.y*4.,9.);L[1]=vec3(6.+sway.x*6.,-4.+sway.y*5.,8.);L[2]=vec3(7.,6.,5.);L[3]=vec3(-8.,-5.,6.);
       for(int i=0;i<4;i++){vec3 l=normalize(L[i]-W),H=l+V;float k=i<2?1.:.45;
-        float u=dot(H,R);float e=exp(-u*u*(i<2?150.:260.));sh+=e*k;
+        float u=dot(H,R);float e=exp(-u*u*(i<2?150.:260.));sh+=e*k;tint+=(.5+.5*cos(6.2832*(vec3(0.,.34,.67)+r*1.15+u*2.6+float(i)*.23)))*e*k;
         float d=abs(u)*2.35;for(int m=1;m<4;m++){float y=d/float(m)*1.9-.95;rain+=spec(y)*k*(m==1?.95:.34)*smoothstep(.02,.16,abs(u));}}
       float streak=.5+.5*sin(an*2.);
-      float lum=dot(rain,vec3(.3,.59,.11));rain=max(vec3(0.),mix(vec3(lum),rain,1.55));
-      col=silver*(.10+.16*streak)+rain*.40*(.84+.16*g)+vec3(1.,.985,.95)*sh*.72;
+      float lum=dot(rain,vec3(.3,.59,.11));rain=max(vec3(0.),mix(vec3(lum),rain,2.05));
+      col=silver*vec3(.6,.75,1.2)*(.05+.10*streak)+rain*.52*(.84+.16*g)+tint*tint*.54+vec3(.95,.98,1.)*pow(sh,3.)*.10;
       col+=(h(floor(vec2(an*180.,r*160.)))-.5)*.022;
       col=mix(col,col*vec3(1.35,.95,.42)+vec3(.10,.05,0.),founder);
       // clear hub, moulded ring, mirror band
@@ -113,7 +121,7 @@ const cd = new THREE.Mesh(new THREE.RingGeometry(.125, 1, 256, 1), new THREE.Sha
       col=mix(hub,col,data);col=mix(col,rim,edge);al=mix(al,.95,edge);
       gl_FragColor=vec4(col,al*smoothstep(1.,.996,r));
     }` }));
-cd.position.z = .09; sculpt.add(cd);
+cd.material.depthTest = false; cd.renderOrder = 20; sculpt.add(cd);
 
 /* ---------- every other screen has a form of its own ---------- */
 const edges = g => { const e = new THREE.EdgesGeometry(g, 1).attributes.position, o = []; for (let i = 0; i < e.count; i += 2) o.push([new THREE.Vector3().fromBufferAttribute(e, i), new THREE.Vector3().fromBufferAttribute(e, i + 1)]); return o; };
@@ -166,34 +174,45 @@ addEventListener('deviceorientation', e => {
 
 /* ---------- where the sculpture sits on each screen ---------- */
 const disc = document.getElementById('disc'), wrap = document.getElementById('discWrap'), intro = document.getElementById('intro'), stage = document.getElementById('introStage');
+// the CD inside an open book is this same CD, drawn in the middle of the screen and copied into the page
+const book = document.getElementById('bookModal'), tray = document.getElementById('bookDisc'), ink = tray.getContext('2d');
+const reading = () => book.classList.contains('show') && tray.offsetWidth > 0;
+const page = document.querySelector('main');
 const now = { x: 0, y: 0, s: 1, dim: 1 }; let first = true;
 function goal() {
   const wpp = 2 * camera.position.z * Math.tan(FOV * Math.PI / 360) / H, at = (r, px, dim) => ({ x: (r.left + r.width / 2 - W / 2) * wpp, y: (H / 2 - r.top - r.height / 2) * wpp, s: px * wpp, dim });
-  if (intro.style.display !== 'none') { const r = stage.getBoundingClientRect(); return at(r, Math.min(W * .47 / 2.13, r.height * .5 / 2.42, 150), 1); }
+  if (reading()) return { x: 0, y: 0, s: tray.offsetWidth / 2 * wpp, dim: 1 };
+  if (intro.style.display !== 'none') { const r = stage.getBoundingClientRect(); return at(r, Math.min(W * .485 / 2.94, r.height * .5 / 3.34, 130), 1); }
   const v = document.querySelector('#view-player');
   if (v && v.style.display !== 'none') { const r = wrap.getBoundingClientRect(); return at(r, r.width / 2, 1); }
-  return { x: 0, y: H * .04 * wpp, s: Math.min(W, 560) * .5 / 2.13 * wpp, dim: .56 };
+  // behind the reading screens the shape bows out as soon as the page is scrolled, so nothing slides across it
+  const shape = forms[(document.querySelector('.navbtn.active') || {}).dataset?.view];
+  return { x: 0, y: -H * .02 * wpp, s: Math.min(W, 560) * .5 / (shape ? 2.13 : 2.94) * wpp, dim: .56 * Math.max(.12, 1 - page.scrollTop / 140) };
 }
 let spin = .12, rot = 0, last = 0, t = 0;
 function frame(ms) {
   requestAnimationFrame(frame);
   if (document.hidden) return;
   const dt = Math.min(.1, (ms - last) / 1000 || .016); last = ms; const quiet = calm(); if (!quiet) t += dt;
-  const g = goal(), k = first ? 1 : 1 - Math.exp(-dt * 7), onPlayer = g.dim === 1 && intro.style.display === 'none';
+  const inBook = reading(), g = goal(), k = first || inBook ? 1 : 1 - Math.exp(-dt * 7), onPlayer = g.dim === 1 && intro.style.display === 'none';
   now.x += (g.x - now.x) * k; now.y += (g.y - now.y) * (onPlayer && Math.abs(g.s - now.s) < .02 ? 1 : k); now.s += (g.s - now.s) * k; now.dim += (g.dim - now.dim) * k; first = false;
   sway.lerp(quiet ? new THREE.Vector2() : aim, 1 - Math.exp(-dt * 4));
   sculpt.position.set(now.x, now.y, 0); sculpt.scale.setScalar(now.s);
-  const view = intro.style.display !== 'none' ? 'player' : (document.querySelector('.navbtn.active') || {}).dataset?.view, solo = forms[view];
+  const view = inBook || intro.style.display !== 'none' ? 'player' : (document.querySelector('.navbtn.active') || {}).dataset?.view, solo = forms[view];
   sculpt.visible = !solo;
   for (const n in forms) { const f = forms[n]; f.visible = f === solo; if (!f.visible) continue; f.position.copy(sculpt.position); f.scale.copy(sculpt.scale);
     const flat = n === 'shelf' || n === 'contest'; f.rotation.set(-sway.y * .3 + (flat ? Math.sin(t * .3) * .16 : .42), sway.x * .4 + (flat ? Math.sin(t * .22) * .28 : t * .14), 0); }
   sculpt.rotation.set(-sway.y * .26 + Math.sin(t * .31) * .05, sway.x * .32 + Math.sin(t * .23) * .09, 0);
+  if (inBook) sculpt.rotation.set(0, 0, 0);
+  cd.visible = !disc.classList.contains('noCD');
+  if (sculpt.bare !== inBook) { sculpt.bare = inBook; sculpt.children.forEach(m => { if (m !== cd) m.visible = !inBook; }); }
   spin += ((disc.classList.contains('spinning') && !quiet ? 7 : quiet ? 0 : .12) - spin) * (1 - Math.exp(-dt * 1.6)); rot += spin * dt;
   const u = cd.material.uniforms; u.rot.value = rot; u.sway.value.set(sway.x + Math.sin(t * .4) * .25, sway.y + Math.cos(t * .33) * .2); u.founder.value += ((disc.classList.contains('founderDisc') ? 1 : 0) - u.founder.value) * k;
   const beat = 1 + .12 * Math.sin(t * 1.3); neon.color.setRGB(0, .74 * beat, 1.75 * beat);
   sky.material.uniforms.t.value = t; sky.material.uniforms.c.value.set(now.x / (Math.tan(FOV * Math.PI / 360) * 14), now.y / (Math.tan(FOV * Math.PI / 360) * 14));
   canvas.style.opacity = now.dim.toFixed(3);
   composer.render();
+  if (inBook) { const k2 = canvas.width / W, d = tray.offsetWidth * k2, n = tray.width; ink.clearRect(0, 0, n, n); ink.save(); ink.beginPath(); ink.arc(n / 2, n / 2, n * .494, 0, Math.PI * 2); ink.clip(); ink.drawImage(canvas, (canvas.width - d) / 2, (canvas.height - d) / 2, d, d, 0, 0, n, n); ink.restore(); }
   // a phone that can't keep up gets fewer pixels, never a stutter
   slow = dt > .034 ? slow + 1 : Math.max(0, slow - .5); if (slow > 45 && dpr > 1.25) { dpr = Math.max(1.25, dpr - .5); slow = 0; size(); }
 }
