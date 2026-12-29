@@ -41,7 +41,7 @@ function playPromo(onDone){
   video.addEventListener('error', finish, {once:true});
   document.getElementById('promoSkip').onclick = finish;
 }
-if(localStorage.getItem('abcc_promo_seen')!=='1'){
+if(!window.SHARED_ID && localStorage.getItem('abcc_promo_seen')!=='1'){
   localStorage.setItem('abcc_promo_seen','1');
   playPromo();
 }
