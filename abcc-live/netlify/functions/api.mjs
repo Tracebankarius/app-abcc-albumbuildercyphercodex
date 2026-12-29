@@ -6,6 +6,7 @@ import { makeApi, netlifyStore, realStripe } from '../../lib/core.mjs';
 import { withArtists } from '../../lib/artists.mjs';
 import { withMembers } from '../../lib/members.mjs';
 import { withContest } from '../../lib/contest.mjs';
+import { withShares, netlifyMedia } from '../../lib/share.mjs';
 
 export const config = { path: '/api/*' };
 
@@ -17,8 +18,9 @@ export default async (req, context) => {
     stripe: secret ? realStripe(secret) : { createSession: missing, getSession: missing },
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
     siteUrl: process.env.URL || '',
+    media: await netlifyMedia(),
   };
-  const api = withContest(withMembers(withArtists(makeApi(parts), parts), parts), parts);
+  const api = withShares(withContest(withMembers(withArtists(makeApi(parts), parts), parts), parts), parts);
   const clientIp = context?.ip || req.headers.get('x-nf-client-connection-ip') || '';
   return api.handle(req, clientIp);
 };
