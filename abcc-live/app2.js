@@ -899,7 +899,7 @@ async function openDevDashboard(u, p){
     if(r && r.ok && r.data && r.data.code){ document.getElementById('devNote').value=''; refreshCodes(); }
     else alert('Could not mint that code.');
   };
-  refreshCodes(); refreshContacts(); refreshAnalytics(); refreshSecurity();
+  refreshCodes(); refreshContacts(); refreshAnalytics(); refreshSecurity(); renderGuardianApps(u, p);
   // Keep watching while the dashboard stays open, so a lockout tripped
   // mid-session still starts the red pulse without needing a reopen.
   const secInterval = setInterval(refreshSecurity, 10000);
