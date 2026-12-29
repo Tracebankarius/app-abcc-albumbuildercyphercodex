@@ -4,6 +4,13 @@
 [functions]
   node_bundler = "esbuild"
 
+# The opening promo is the clip saved as intro5 on the first site.
+[[redirects]]
+  from = "/assets/video/promo.mp4"
+  to = "https://moonlit-paletas-3d029e.netlify.app/assets/video/intro5.mp4"
+  status = 200
+  force = true
+
 # The pictures and videos are too big to upload from the phone tools, so they are
 # shown from the first ABCC site. Files placed in this site's own assets folder win.
 [[redirects]]
