@@ -18,6 +18,7 @@ async function renderBook(a){
     `<div style="position:relative;"><img id="bookCoverImg" src="${ART_POOL[0]}">${badgeHTML(a, 44)}</div><h3 style="text-align:center;color:var(--gold-lt);">${esc(a.title)}</h3>
      ${a.founder?'<p style="text-align:center;color:#f3d86a;letter-spacing:2px;font-size:12px;">★ FOUNDERS EDITION ★</p>':''}
      <p style="text-align:center;opacity:.75;">${esc(a.artist||'Unknown Artist')}</p>`;
+  document.getElementById('bookStamp').innerHTML = pressedAt(a) ? `<p style="text-align:center;margin:16px 0 0;">Pressed${a.mint?` · worldwide №${esc(a.mint)}`:''}</p>${stampHTML(pressedAt(a))}` : '';
   if(a.coverId){
     const url = await resolveCoverURL(a.coverId);
     if(url){ const img=document.getElementById('bookCoverImg'); if(img) img.src=url; }
@@ -52,7 +53,7 @@ function buildChart(){
       <div class="cmeta">${a.founder?'★ ':''}${esc(a.title)}<small>${esc(a.artist||'Unknown')} · ${a.copyCount||0} copies pressed${a.founder?' · Founders Edition':''}${a.mint?' · global mint №'+esc(a.mint)+(a.first100?' ★ first 100':''):''}${a.globalCopy?' · copy '+esc(a.globalCopy):''}</small></div>
       <button>Copy Log Entry</button>`;
     row.querySelector('button').onclick = ()=>{
-      const entry = `№${a.buildNumber} — "${a.title}" by ${a.artist||'Unknown'} — ${a.copyCount||0} copies — pressed ${new Date(a.createdAt).toLocaleDateString()}`;
+      const entry = `№${a.buildNumber} — "${a.title}" by ${a.artist||'Unknown'} — ${a.copyCount||0} copies — pressed ${stampText(pressedAt(a))}`;
       navigator.clipboard?.writeText(entry).then(()=>alert('Copied — paste this into the public log.'))
         .catch(()=>alert(entry));
     };
@@ -133,7 +134,7 @@ async function mintAlbum(album){
   const r = await apiCall('mint', {license:lic, albumHash:album.albumHash}, 9000);
   if(!r || !r.ok || !r.data) return null;
   const p = await verifyServiceToken(r.data.receipt); if(!p) return null;
-  album.mint = p.mint; album.mintReceipt = r.data.receipt; album.first100 = !!p.first100;
+  album.mint = p.mint; album.mintReceipt = r.data.receipt; album.first100 = !!p.first100; album.mintTs = p.ts;
   return p.mint;
 }
 async function claimPayment(sessionId){
@@ -478,7 +479,7 @@ document.getElementById('saveAlbumBtn').onclick = async ()=>{
     saveAlbums(albums);
     await ledgerAppend(`"${title}" produced`, buildNumber);
     let mintNote = '';
-    try{ const mn = await mintAlbum(newAlbum); if(mn){ saveAlbums(albums); mintNote = ` Global mint №${mn}${newAlbum.first100?' (first 100!)':''}.`; } }catch(e){}
+    try{ const mn = await mintAlbum(newAlbum); if(mn){ saveAlbums(albums); mintNote = ` Global mint №${mn}${newAlbum.first100?' (first 100!)':''}, stamped ${stampText(newAlbum.mintTs)}.`; } }catch(e){}
     const stats = getStats(); stats.created = (stats.created||0)+1; saveStats(stats);
     pendingCoverFile=null;
     if(pendingCoverPreviewURL){ URL.revokeObjectURL(pendingCoverPreviewURL); pendingCoverPreviewURL=null; }
@@ -493,7 +494,7 @@ document.getElementById('saveAlbumBtn').onclick = async ()=>{
     for(let i=1;i<=3;i++){ document.getElementById('secretFile'+i).value=''; }
     buildShelf();
     estimateData();
-    forgeMessage('Pressed and saved to the Shelf.' + mintNote,'ok');
+    forgeMessage('Pressed and put in the Tower.' + mintNote,'ok');
   }catch(err){
     console.error('Save failed:', err);
     forgeMessage('Save failed: ' + (err && err.message ? err.message : String(err)) +
@@ -615,7 +616,7 @@ function maybeShowTutorial(){
   alert(
     "Quick orientation:\n\n"+
     "• Forge builds new albums (needs a small donation to unlock)\n"+
-    "• Shelf holds everything you've collected — tap a case to play it\n"+
+    "• Tower holds everything you've collected — tap a case to pull it out, tap again to open it, then press the middle of the CD to play\n"+
     "• Player is where discs actually spin\n\n"+
     "Everything else — Chart, Ledger, Contest, Settings — is worth just wandering into. "+
     "Not everything in this app announces itself."
