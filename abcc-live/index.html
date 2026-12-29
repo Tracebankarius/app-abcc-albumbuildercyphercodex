@@ -34,7 +34,7 @@
       <button class="btn" id="btnSignIn">Sign In</button>
       <button class="btn ghost" id="btnGuest">Continue as Guest</button>
     </div>
-    <div class="buildTag">BUILD 26 DEC 23:31</div>
+    <div class="buildTag">BUILD 29 DEC 14:45</div>
   </div>
 </div>
 
@@ -44,7 +44,7 @@
 
 <div class="app" id="app" style="display:none;">
   <header>
-    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 26 DEC 23:31</div></div>
+    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 29 DEC 14:45</div></div>
     <nav id="navRoot" class="navRoot">
       <button class="branchBtn" data-branch="listen">Listen</button>
       <button class="branchBtn" data-branch="build">Build</button>
@@ -94,8 +94,9 @@
           <button class="btn ghost" id="downloadAlbumBtn">Download Album</button>
           <button class="btn ghost" id="watchVideoBtn" style="display:none;">▶ Watch Music Video</button>
         </div>
-        <div class="playerCoverPanel" id="playerCoverPanel" style="display:none;">
+        <div class="playerCoverPanel" id="playerCoverPanel" style="display:none;position:relative;">
           <img id="playerCoverImg" alt="cover art">
+          <div id="playerBadge"></div>
         </div>
         <button class="shelfShortcut" id="shelfShortcutBtn">
           <span class="shelfIc" aria-hidden="true"></span> Album Storage
@@ -117,6 +118,7 @@
         <button class="tierTabBtn" data-tier="2">Tier III · 241–360</button>
       </div>
       <div class="pixelGrid" id="pixelGrid"></div>
+      <p id="pixelInfo" role="status" style="font-size:13px;text-align:center;min-height:20px;"></p>
       <div class="chartLegend">
         <span><i class="dot filled"></i> pressed by you</span>
         <span><i class="dot synced"></i> pressed by someone else, synced in</span>
@@ -132,7 +134,8 @@
           <button class="btn ghost" id="exportChartBtn">Export My Chart</button>
           <button class="btn ghost" id="importChartBtn">Import Their Chart</button>
         </div>
-        <input type="file" id="importChartFile" accept="application/json" style="display:none;">
+        <input type="file" id="importChartFile" accept=".json,application/json" style="display:none;">
+        <p id="syncNote" role="status" style="font-size:13px;text-align:center;min-height:20px;margin:8px 0 0;"></p>
       </div>
 
       <label class="h" style="display:block;margin:20px 0 10px;">Log entries (for the public log)</label>
@@ -188,6 +191,12 @@
           <div id="payBox" style="margin-top:12px;">
             <button class="btn" id="payBtn">Pay securely with Stripe</button>
             <p class="contestBlurb" id="payNote" style="margin-top:8px;font-size:12px;">You'll be taken to Stripe's secure page, then straight back here with your Forge unlocked.</p>
+          </div>
+          <div style="margin-top:14px;">
+            <label for="gateCode" style="display:block;font-size:13px;margin-bottom:6px;">Got an access code?</label>
+            <div style="display:flex;gap:8px;justify-content:center;"><input type="text" id="gateCode" placeholder="Your code" maxlength="20" autocapitalize="characters" autocomplete="off" style="min-width:0;flex:1;max-width:180px;background:#111;border:1px solid var(--gold-dk);color:var(--gold-lt);border-radius:8px;padding:8px;font:inherit;">
+            <button class="btn ghost" type="button" id="gateCodeApply">Apply</button></div>
+            <div id="gateCodeNote" role="status" style="font-size:13px;min-height:20px;margin-top:6px;"></div>
           </div>
           <div id="honourBox" style="display:none;">
             <p class="contestBlurb" style="margin-top:8px;">Payments are still being connected — check back shortly.</p>
@@ -248,6 +257,10 @@
         <div class="iconRail" id="iconRail"></div>
         <div class="settingsList">
           <div class="sgroup">
+            <label class="h">Account</label>
+            <div id="accountPanel"></div>
+          </div>
+          <div class="sgroup">
             <label class="h">Appearance</label>
             <div class="srow"><span>Dark mode</span><div class="toggle on" id="tgDark"><div class="knob"></div></div></div>
             <div class="srow"><span>Reduce motion</span><div class="toggle" id="tgMotion"><div class="knob"></div></div></div>
@@ -263,10 +276,11 @@
           <div class="sgroup">
             <label class="h">Redeem</label>
             <div class="srow"><span>Resume where you left off</span><div class="toggle on" id="tgResume"><div class="knob"></div></div></div>
-            <div class="srow"><span>Gift code</span>
-              <span><input type="text" id="giftInput" placeholder="XXXX-XXXX">
+            <div class="srow"><span>Access code</span>
+              <span><input type="text" id="giftInput" placeholder="Your code" maxlength="20" autocapitalize="characters" autocomplete="off">
               <button class="mini" id="giftApply">Apply</button></span>
             </div>
+            <div id="giftNote" role="status" style="font-size:13px;"></div>
           </div>
           <div class="sgroup">
             <label class="h">Support &amp; Contact</label>
@@ -294,7 +308,7 @@
             <label class="h">Data</label>
             <div class="srow"><span id="dataUsage">Using about 0.0 MB in this browser.</span></div>
             <div class="srow"><span>Erase everything</span>
-              <button class="mini" id="eraseBtn" style="background:#7a1f1f;color:#fff;">Erase</button></div>
+              <button class="mini" id="eraseBtn" style="background:#17405a;color:#fff;">Erase</button></div>
           </div>
         </div>
       </div>
@@ -312,7 +326,7 @@
             Interpret either mark however you like — painting, collage, pixel art, 3D,
             typography, whatever speaks to you. It doesn't need to reproduce the glyphs
             exactly; make it your own. One winner is showcased and crowned each month,
-            and every entry ever submitted lives on forever in the Wall of Fame below.
+            and every piece that makes the wall lives on forever in the Wall of Fame below.
           </p>
           <div class="countdown" id="countdown">
             <div class="cbox"><span id="cd-d">00</span><label>days</label></div>
@@ -346,9 +360,11 @@
           <input type="text" id="entryName" placeholder="Your name / handle">
           <div class="coverPick" id="entryPick">Tap to choose your artwork</div>
           <input type="file" id="entryFile" accept="image/*" style="display:none;">
-          <textarea id="entryDesc" rows="3" placeholder="Describe your piece — mention which mark you worked from, the long name or the short one (69–288 characters)"></textarea>
+          <textarea id="entryDesc" rows="4" style="width:100%;box-sizing:border-box;background:#111;border:1px solid var(--gold-dk);color:var(--gold-lt);border-radius:8px;padding:10px;font:inherit;" placeholder="Describe your piece — mention which mark you worked from, the long name or the short one (69–288 characters)"></textarea>
           <div id="entryDescCount" style="font-size:11px;opacity:.65;text-align:right;">0 / 288 (min 69)</div>
           <button class="btn" id="entrySubmit">Enter This Month</button>
+          <div id="entryNote" role="status" style="font-size:13px;min-height:20px;"></div>
+          <div id="oldEntries"></div>
         </div>
 
         <label class="h" style="margin-top:20px;display:block;">Wall of Fame</label>
@@ -406,7 +422,6 @@
   <button class="btn ghost" id="forgeDoorSkip">Skip</button>
 </div>
 
-<script src="gifts.js"></script>
 <script src="app1_1a1.js"></script>
 <script src="app1_1a2.js"></script>
 <script src="app1_1a3.js"></script>
@@ -417,6 +432,9 @@
 <script src="guardians.js"></script>
 <script src="app2.js"></script>
 <script src="forums.js"></script>
+<script src="chart.js"></script>
+<script src="contest.js"></script>
+<script src="accounts.js"></script>
 <script src="geo.js"></script>
 
 </body>
