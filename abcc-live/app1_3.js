@@ -92,7 +92,7 @@ document.getElementById('copyDiscBtn').onclick = async ()=>{
   saveAlbums(albums);
   await ledgerAppend(`Copy #${copy.copyIndex} of "${currentAlbum.title}"`, currentAlbum.buildNumber);
   buildShelf(); refreshPlaque(currentAlbum); estimateData();
-  alert(`Copy #${copy.copyIndex} pressed and placed on the Shelf.` + (copy.globalCopy ? ` Worldwide it is copy ${copy.globalCopy} of mint №${copy.mint}.` : ''));
+  alert(`Copy #${copy.copyIndex} pressed and placed in the Tower.` + (copy.globalCopy ? ` Worldwide it is copy ${copy.globalCopy} of mint №${copy.mint}.` : ''));
 };
 
 /* ---- submit cover to contest ---- */
