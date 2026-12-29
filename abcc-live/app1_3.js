@@ -32,6 +32,7 @@ function checkMilestones(){
     whistle();
     alert(`🏅 Milestone unlocked: ${newlyUnlocked.label}`);
   }
+  maybeRevealHistory();
 }
 function renderMilestones(){
   const grid = document.getElementById('milestoneGrid');
