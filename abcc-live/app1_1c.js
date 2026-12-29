@@ -1,16 +1,3 @@
-document.getElementById('giftApply').onclick = ()=>{
-  const code = document.getElementById('giftInput').value.trim().toUpperCase();
-  const redeemed = JSON.parse(localStorage.getItem('spindle_gifts')||'[]');
-  if(GIFT_CODES.includes(code) && !redeemed.includes(code)){
-    redeemed.push(code);
-    localStorage.setItem('spindle_gifts', JSON.stringify(redeemed));
-    alert('Gift redeemed — thank you.');
-  } else {
-    alert('Code not recognized or already used.');
-  }
-  document.getElementById('giftInput').value='';
-};
-
 function buildIconRail(){
   const rail = document.getElementById('iconRail');
   rail.innerHTML='';
