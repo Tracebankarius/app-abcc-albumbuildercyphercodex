@@ -75,7 +75,8 @@ async function openForumRoom(roomId){
   const room = FORUM_ROOMS.find(r=>r.id===roomId); if(!room) return;
   if(!forumCanRead(roomId, tier)){
     forumBop();
-    if(room.buyTier) await offerForumUpgrade(room);
+    if(room.buyTier==='guardian') await openGuardianDoor(); // by application only
+    else if(room.buyTier) await offerForumUpgrade(room);
     return;
   }
   forumOpenRoom = roomId;
