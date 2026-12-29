@@ -15,7 +15,7 @@ document.querySelectorAll('.bookTabBtn').forEach(b=>{
 });
 async function renderBook(a){
   document.getElementById('bp-cover').innerHTML =
-    `<img id="bookCoverImg" src="${ART_POOL[0]}"><h3 style="text-align:center;color:var(--gold-lt);">${esc(a.title)}</h3>
+    `<div style="position:relative;"><img id="bookCoverImg" src="${ART_POOL[0]}">${badgeHTML(a, 44)}</div><h3 style="text-align:center;color:var(--gold-lt);">${esc(a.title)}</h3>
      ${a.founder?'<p style="text-align:center;color:#f3d86a;letter-spacing:2px;font-size:12px;">★ FOUNDERS EDITION ★</p>':''}
      <p style="text-align:center;opacity:.75;">${esc(a.artist||'Unknown Artist')}</p>`;
   if(a.coverId){
@@ -27,9 +27,10 @@ async function renderBook(a){
     const unlocked = (a.cleanPlays||0) >= st.requiredPlays;
     return `<div class="trackRow secret ${unlocked?'':'locked'}">
       <span>${unlocked?'★':'🔒'} Secret Track ${i+1}</span>
-      <span>${unlocked ? 'unlocked' : st.requiredPlays+' clean plays needed'}</span></div>`;
+      <span>${unlocked ? `<button type="button" class="btn ghost secretPlay" data-no="${i+1}" style="padding:6px 14px;font-size:12px;">▶ Play</button>` : `${a.cleanPlays||0} of ${st.requiredPlays} clean plays`}</span></div>`;
   }).join('');
   document.getElementById('bp-tracks').innerHTML = tracksHtml + (secretHtml? '<div style="margin-top:10px;">'+secretHtml+'</div>':'');
+  document.querySelectorAll('#bp-tracks .secretPlay').forEach(b=>b.onclick=()=>{ document.getElementById('bookModal').classList.remove('show'); playSecret(+b.dataset.no); });
   const lyricsHtml = (a.lyrics && a.lyrics.length)
     ? a.lyrics.map((l,i)=>`<div class="notesText" style="margin-bottom:8px;"><b>Track ${i+1}</b><br>${l?esc(l):'(no lyrics added)'}</div>`).join('')
     : `<div class="notesText">No lyrics have been added for this album yet.</div>`;
@@ -148,7 +149,7 @@ async function claimPayment(sessionId){
     : p.tier==='guardian' ? `Welcome, Guardian №${p.seatNo||'?'} — the Guardians Room and Artists & Guardians forum are open to you.`
     : 'Thank you — your Lifetime pass is active and the Forge is unlocked.';
   try{ await showCoverPipOverlay(msg); }catch(e){ alert(msg); }
-  try{ renderForumList(); }catch(e){}
+  try{ renderForumList(); membershipChanged(); accountSync(); }catch(e){}
   return true;
 }
 
@@ -278,6 +279,7 @@ async function showCoverPipOverlay(welcomeMsg){
   document.getElementById('pipSave').onclick = async () => {
     const res = await apiCall('badge', { license: lic, main, shadow, glow, handle: handleEl.value.trim() || undefined }, 9000);
     if(res && res.ok && res.data){
+      refreshBadge();
       const assigned = res.data.colors && res.data.colors.handle;
       ov.innerHTML = '<div style="color:#bfeeff;text-align:center;padding:30px;">Locked in — that\'s your signature now.'
         + (assigned ? `<br><span style="opacity:.8;font-size:13px;">You're known here as <b>${assigned.replace(/[<>&]/g,'')}</b>.</span>` : '')
@@ -401,9 +403,9 @@ function forgeMessage(text, kind){
   const el = document.getElementById('forgeStatus');
   el.textContent = text;
   el.style.display = 'block';
-  el.style.background = kind==='error' ? 'rgba(200,40,40,.15)' : kind==='ok' ? 'rgba(40,160,90,.15)' : 'rgba(232,197,71,.1)';
-  el.style.border = '1px solid ' + (kind==='error' ? '#a33' : kind==='ok' ? '#2a5' : 'var(--gold-dk)');
-  el.style.color = kind==='error' ? '#ff8a8a' : kind==='ok' ? '#8fe8b0' : 'var(--gold-lt)';
+  el.style.background = kind==='error' ? 'rgba(30,60,80,.3)' : kind==='ok' ? 'rgba(80,190,255,.15)' : 'rgba(232,197,71,.1)';
+  el.style.border = '1px solid ' + (kind==='error' ? '#2e4a5c' : kind==='ok' ? '#4fb8e8' : 'var(--gold-dk)');
+  el.style.color = kind==='error' ? '#9cc4d8' : kind==='ok' ? '#bfeeff' : 'var(--gold-lt)';
 }
 document.getElementById('saveAlbumBtn').onclick = async ()=>{
   const title = document.getElementById('albumTitle').value.trim();
@@ -460,7 +462,8 @@ document.getElementById('saveAlbumBtn').onclick = async ()=>{
       videoId, isSingle: !!videoId,
       buildNumber, createdAt: Date.now(),
       copyCount: 0, cleanPlays: 0,
-      founder: isFounder()
+      founder: isFounder(),
+      badge: getBadge()
     };
     newAlbum.albumHash = await sha256([title, artist, trackIds.join(','), newAlbum.createdAt].join('|'));
     // recycled-cover detection: hash-based, so it catches the same image even re-picked from a different file
@@ -497,106 +500,6 @@ document.getElementById('saveAlbumBtn').onclick = async ()=>{
       ' — usually means storage is full or blocked (private browsing, or low device space).', 'error');
   }
 };
-
-/* ================= CONTEST / COUNTDOWN / WALL OF FAME ================= */
-function pendingEntryImgFromCover(blob, previewURL, suggestedName){
-  pendingEntryBlob = blob;
-  document.getElementById('entryPick').style.backgroundImage = `url(${previewURL})`;
-  document.getElementById('entryPick').textContent='';
-  if(suggestedName && !document.getElementById('entryName').value){
-    document.getElementById('entryName').value = suggestedName;
-  }
-  document.querySelector('.navbtn[data-view="contest"]').click();
-}
-function monthKeyOf(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
-function endOfMonth(d){ return new Date(d.getFullYear(), d.getMonth()+1, 1, 0,0,0) - 1000; }
-
-function tickCountdown(){
-  const now = new Date();
-  const target = endOfMonth(now);
-  let diff = Math.max(0, target - now.getTime());
-  const d = Math.floor(diff/86400000); diff-=d*86400000;
-  const h = Math.floor(diff/3600000); diff-=h*3600000;
-  const m = Math.floor(diff/60000); diff-=m*60000;
-  const s = Math.floor(diff/1000);
-  const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.textContent=String(v).padStart(2,'0'); };
-  set('cd-d',d); set('cd-h',h); set('cd-m',m); set('cd-s',s);
-}
-setInterval(tickCountdown, 1000);
-tickCountdown();
-
-function getEntries(){ return JSON.parse(localStorage.getItem('spindle_contest_entries')||'[]'); }
-function saveEntries(e){ localStorage.setItem('spindle_contest_entries', JSON.stringify(e)); }
-
-function winnersByMonth(entries){
-  // deterministic winner = earliest submission of any month that has already ended
-  const groups = {};
-  entries.forEach(e=>{ (groups[e.monthKey] = groups[e.monthKey]||[]).push(e); });
-  const currentKey = monthKeyOf(new Date());
-  const winners = {};
-  Object.keys(groups).forEach(k=>{
-    if(k===currentKey) return; // month still in progress, no winner yet
-    const sorted = groups[k].slice().sort((a,b)=>a.ts-b.ts);
-    winners[k] = sorted[0].ts;
-  });
-  return winners;
-}
-
-function buildFameGrid(){
-  const grid = document.getElementById('fameGrid');
-  grid.innerHTML='';
-  const entries = getEntries();
-  if(!entries.length){
-    renderEmptyState(grid, 'No entries yet — be the first on the wall.');
-    return;
-  }
-  const winners = winnersByMonth(entries);
-  entries.slice().sort((a,b)=>b.ts-a.ts).forEach(e=>{
-    const isWinner = winners[e.monthKey] === e.ts;
-    const card = document.createElement('div');
-    card.className = 'fameCard' + (isWinner ? ' winner':'');
-    card.innerHTML = `<img alt="${esc(e.name)}">
-      <div class="fc-name"><span>${esc(e.name)}</span>${isWinner ? '<span class="fc-crown">♛</span>':''}</div>`;
-    grid.appendChild(card);
-    resolveCoverURL(e.imgId).then(url=>{ if(url) card.querySelector('img').src=url; });
-  });
-}
-
-let pendingEntryBlob = null;
-document.getElementById('entryPick').onclick = ()=>document.getElementById('entryFile').click();
-document.getElementById('entryFile').onchange = (e)=>{
-  const f = e.target.files[0]; if(!f) return;
-  pendingEntryBlob = f;
-  const url = URL.createObjectURL(f);
-  document.getElementById('entryPick').style.backgroundImage = `url(${url})`;
-  document.getElementById('entryPick').textContent='';
-};
-document.getElementById('entryDesc').addEventListener('input', ()=>{
-  const len = document.getElementById('entryDesc').value.length;
-  document.getElementById('entryDescCount').textContent = `${len} / 288 (min 69)`;
-});
-document.getElementById('entrySubmit').onclick = async ()=>{
-  const name = document.getElementById('entryName').value.trim();
-  const desc = document.getElementById('entryDesc').value.trim();
-  if(!name){ alert('Add your name or handle.'); return; }
-  if(!pendingEntryBlob){ alert('Choose an artwork image first.'); return; }
-  if(desc.length<69 || desc.length>288){ alert('Description must be between 69 and 288 characters.'); return; }
-  const imgId = genMediaId('entry');
-  await idbPut(imgId, pendingEntryBlob);
-  const entries = getEntries();
-  entries.push({ name, imgId, desc, ts: Date.now(), monthKey: monthKeyOf(new Date()) });
-  saveEntries(entries);
-  pendingEntryBlob = null;
-  document.getElementById('entryPick').style.backgroundImage='';
-  document.getElementById('entryPick').textContent='Tap to choose your artwork';
-  document.getElementById('entryName').value='';
-  document.getElementById('entryDesc').value='';
-  document.getElementById('entryDescCount').textContent='0 / 288 (min 69)';
-  buildFameGrid();
-  estimateData();
-  alert('Entered! Good luck this month.');
-};
-buildFameGrid();
 
 /* ================= SHELF SHORTCUT ================= */
 document.getElementById('shelfShortcutBtn').onclick = ()=>{
@@ -899,7 +802,7 @@ async function openDevDashboard(u, p){
     if(r && r.ok && r.data && r.data.code){ document.getElementById('devNote').value=''; refreshCodes(); }
     else alert('Could not mint that code.');
   };
-  refreshCodes(); refreshContacts(); refreshAnalytics(); refreshSecurity(); renderGuardianApps(u, p);
+  refreshCodes(); refreshContacts(); refreshAnalytics(); refreshSecurity(); renderGuardianApps(u, p).then(()=>renderContestAdmin(u, p));
   // Keep watching while the dashboard stays open, so a lockout tripped
   // mid-session still starts the red pulse without needing a reopen.
   const secInterval = setInterval(refreshSecurity, 10000);
