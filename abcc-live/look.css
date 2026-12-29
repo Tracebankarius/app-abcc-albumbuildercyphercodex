@@ -316,3 +316,4 @@ body.light .spine span{color:#fff3cf}body.light .pulled :is(b,small){color:#5a3a
 .player>.cloth{top:auto;bottom:52px;right:0;justify-items:end}
 .tray .cloth span{display:none}
 .spine.out em{padding-right:26px}
+#introOverlay .brandmark{font-size:min(6.05vw,40px)!important;padding-inline:0;margin-inline:auto;text-align:center}
