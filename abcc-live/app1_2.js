@@ -141,6 +141,7 @@ function buildShelf(){
         label.className='goneLabel'; label.textContent='empty case';
         cell.appendChild(label);
       }
+      if(!isGone){ const m=document.createElement('div'); m.innerHTML=badgeHTML(a, 20); const bd=m.firstElementChild; if(bd){ if(a.founder) bd.style.top='16px'; cell.appendChild(bd); } }
       const btn = document.createElement('button');
       btn.className = 'listenBtn';
       btn.textContent = isGone ? '🔍 Check' : '▶ Listen';
@@ -482,6 +483,7 @@ function loadAlbum(a, slot){
   const coverPanel = document.getElementById('playerCoverPanel');
   if(a.coverId){
     coverPanel.style.display='block';
+    document.getElementById('playerBadge').innerHTML = badgeHTML(a, 44);
     resolveCoverURL(a.coverId).then(url=>{ if(url) document.getElementById('playerCoverImg').src=url; });
   } else {
     coverPanel.style.display='none';
@@ -494,9 +496,20 @@ function loadAlbum(a, slot){
   persistAlbum(a, slot);
 }
 let currentTrackObjectURL=null;
+/* Secret tracks that have been earned play after the last main track. */
+function unlockedSecrets(a){
+  return (a.secretTracks||[]).map((st,i)=>({ ...st, no:i+1 })).filter(st=>(a.cleanPlays||0)>=st.requiredPlays);
+}
+function playOrder(a){ return (a.tracks||[]).concat(unlockedSecrets(a).map(st=>st.fileId)); }
+function playSecret(no){
+  const at = unlockedSecrets(currentAlbum).findIndex(st=>st.no===no); if(at<0) return;
+  cleanRun=false; currentTrackIdx = currentAlbum.tracks.length + at; playCurrentTrack();
+}
 async function playCurrentTrack(){
   if(!currentAlbum || !currentAlbum.tracks || !currentAlbum.tracks.length) return;
-  const trackId = currentAlbum.tracks[currentTrackIdx];
+  const trackId = playOrder(currentAlbum)[currentTrackIdx];
+  const secret = unlockedSecrets(currentAlbum)[currentTrackIdx-currentAlbum.tracks.length];
+  document.getElementById('nowPlaying').textContent = secret ? `★ Secret Track ${secret.no} — ${currentAlbum.title}` : `${currentAlbum.title} — ${currentAlbum.artist||'Unknown'}`;
   const blob = await idbGet(trackId);
   if(!blob){ document.getElementById('nowPlaying').textContent = `${currentAlbum.title} — track audio missing from this device`; return; }
   if(currentTrackObjectURL) URL.revokeObjectURL(currentTrackObjectURL);
@@ -517,19 +530,16 @@ document.getElementById('nextBtn').onclick = ()=>{ cleanRun=false; advanceTrack(
 document.getElementById('prevBtn').onclick = ()=>{
   if(!currentAlbum) return;
   cleanRun=false;
-  currentTrackIdx = (currentTrackIdx-1+currentAlbum.tracks.length)%currentAlbum.tracks.length;
+  const n = playOrder(currentAlbum).length;
+  currentTrackIdx = (currentTrackIdx-1+n)%n;
   playCurrentTrack();
 };
 function advanceTrack(auto){
   if(!currentAlbum) return;
   const wasLast = currentTrackIdx === currentAlbum.tracks.length-1;
-  if(auto && wasLast && cleanRun){
-    registerCleanPlaythrough();
-    currentTrackIdx = 0; // loop back after a clean full listen
-    playCurrentTrack();
-    return;
-  }
-  currentTrackIdx = (currentTrackIdx+1)%currentAlbum.tracks.length;
+  if(auto && wasLast && cleanRun) registerCleanPlaythrough(); // may open a secret track, which then plays next
+  currentTrackIdx = (currentTrackIdx+1)%playOrder(currentAlbum).length;
+  if(auto && currentTrackIdx===0) cleanRun=true; // a fresh listen from the top
   playCurrentTrack();
 }
 function registerCleanPlaythrough(){
