@@ -317,3 +317,47 @@ body.light .spine span{color:#fff3cf}body.light .pulled :is(b,small){color:#5a3a
 .tray .cloth span{display:none}
 .spine.out em{padding-right:26px}
 #introOverlay .brandmark{font-size:min(6.05vw,40px)!important;padding-inline:0;margin-inline:auto;text-align:center}
+
+/* ---------- share and become a builder, on every page of an album ---------- */
+.albumBar{display:grid;grid-template-columns:1fr 1.75fr;gap:10px}.albumBar .btn{padding:13px 6px;font-size:15px;white-space:nowrap}
+.bookInner>.albumBar{position:sticky;bottom:-14px;z-index:6;margin:16px -16px -14px;padding:14px 16px 16px;background:linear-gradient(transparent,#060c1c 26%)}
+body.light .bookInner>.albumBar{background:linear-gradient(transparent,#fff 26%)}
+.player>.albumBar{order:5;width:100%;max-width:400px;padding:0 4px}
+#sharePanel{position:fixed;inset:0;z-index:210;display:grid;place-items:center;padding:14px;background:rgba(2,4,10,.86);overflow-y:auto}
+.shareBox{position:relative;width:100%;max-width:420px;display:grid;justify-items:center;gap:6px;text-align:center;padding:22px 18px 18px;border-radius:24px;background:#081020;box-shadow:inset 0 0 0 1.25px rgba(255,205,96,.6),0 30px 80px #000}
+.shareBox>img{width:min(46vw,24vh,190px);aspect-ratio:1;border-radius:4px;background:#0e1a33;box-shadow:0 14px 34px #000}.shareBox>b{font-size:20px;color:#ffe29a;margin-top:6px}.shareBox>small{font-size:14px;color:#b7cbe6}
+.shut{position:absolute;right:10px;top:10px;width:44px;height:44px;border:0;background:none;color:#ffe3a0;font-size:20px;cursor:pointer}
+.shareBody{width:100%;display:grid;gap:12px;margin-top:8px}.shareBody p{margin:0;font-size:14.5px;line-height:1.45;color:var(--cream)}.shareBody .bad{color:#9adcff}
+.bar{height:10px;border-radius:9px;background:#13213c;overflow:hidden}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2aa2ff,#ffd569);transition:width .3s}
+.hands{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hands>*{display:grid;place-items:center;min-height:44px;border:0;border-radius:12px;font:600 14px var(--sans,inherit);font-family:inherit;color:#d6f3ff;text-decoration:none;background:rgba(60,150,230,.18);box-shadow:inset 0 0 0 1px rgba(90,190,255,.4);cursor:pointer}.hands .pic{grid-column:span 2}
+.linkLine{font-size:13.5px!important;color:#9adcff!important;user-select:all;overflow-wrap:anywhere}.off{border:0;background:none;color:#b99a5a;font:inherit;font-size:14px;text-decoration:underline;padding:8px;cursor:pointer}
+/* ---------- a gift: the square front ---------- */
+body.gift #promoOverlay,body.gift #intro>*{display:none!important}
+#giftCase{position:fixed;inset:0;z-index:60;display:grid;align-content:center;justify-items:center;gap:8px;padding:20px;text-align:center;background:radial-gradient(circle at 50% 42%,rgba(20,70,150,.5),rgba(3,6,15,.94) 62%);perspective:1400px}
+#giftCase .lid{position:relative;width:min(80vw,52vh,440px);aspect-ratio:1;border:0;padding:0;background:none;cursor:pointer;transform-style:preserve-3d}
+#giftCase .lid img{position:absolute;inset:0;width:100%;height:100%;border-radius:5px;box-shadow:0 26px 60px #000,0 0 50px rgba(40,140,255,.3);transform-origin:0 50%;transition:transform .85s cubic-bezier(.4,.1,.3,1);backface-visibility:hidden}
+#giftCase .under{position:absolute;inset:0;border-radius:5px;background:radial-gradient(circle,#0a1326 0 9%,transparent 9.4%),radial-gradient(circle,transparent 46%,#0a1326 46.4%),conic-gradient(#eef,#79a,#f7c,#fe8,#7fc,#8cf,#b9f,#eef,#79a,#f7c,#fe8,#7fc,#8cf,#eef);box-shadow:inset 0 0 0 3px rgba(214,243,255,.6)}
+#giftCase.open .lid img{transform:rotateY(-128deg)}#giftCase b{font-size:24px;color:#ffe29a;margin-top:14px;text-shadow:0 0 14px rgba(255,160,20,.6)}#giftCase small{font-size:16px;color:#b7cbe6}#giftCase p{margin:4px 0 14px;font-size:16px;color:#9adcff}#giftCase .albumBar{width:min(92vw,420px)}
+/* ---------- the booklet, clips and names ---------- */
+.trackRow>span:first-child{min-width:0;overflow-wrap:anywhere}.clipSpot{display:flex;gap:10px;align-items:center;flex:none}.clipAdd{border:0;background:none;color:#9adcff;font:inherit;font-size:14px;padding:10px 4px;cursor:pointer}
+.clipForm{display:flex;gap:8px;width:100%}.clipForm input{flex:1;min-width:0}
+.clipOverlay{position:fixed;inset:0;z-index:220;background:#02040a;display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:14px;justify-items:center;align-items:center}.clipOverlay iframe{width:100%;max-width:1000px;aspect-ratio:16/9;border:0;border-radius:12px}.clipOverlay a{color:#9adcff;padding:10px}
+.booklet{position:relative;overflow:hidden;padding-bottom:4px}.leaves{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;transition:transform .5s cubic-bezier(.2,.8,.3,1);outline-offset:-3px}.leaves::-webkit-scrollbar{display:none}
+.page{position:relative;flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;aspect-ratio:1/1.08;border-radius:4px;overflow:hidden;background:linear-gradient(90deg,#d8cba9,#f6eed8 7%,#fbf6e8 60%,#efe4c8);color:#2b2010;display:flex;flex-direction:column}
+.page b{font-size:19px;padding:18px 20px 4px;color:#5a3400}.page.words p{flex:1;margin:0;padding:4px 20px 20px;overflow-y:auto;white-space:pre-wrap;font-size:16px;line-height:1.5}
+.page.pic{background:#0a1020}.page.pic img{width:100%;height:100%;object-fit:contain;margin:0;border-radius:0}.page.pic .clipAdd{position:absolute;right:8px;bottom:6px;background:rgba(4,8,18,.75);border-radius:10px;padding:10px 12px}
+.page.front{background:#0a1020}.page.front img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;margin:0;border-radius:0}.page.front b,.page.front small{position:relative;color:#ffe9b0;text-shadow:0 0 8px #000,0 1px 3px #000}.page.front b{margin-top:auto}.page.front small{padding:0 20px 16px;font-size:14px}
+.booklet.in .leaves{transform:translateY(34%) scale(.94);overflow:hidden}.booklet.in .turnBar{display:none}.booklet.in .pull{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:2;white-space:nowrap}.booklet.out .pull{display:none}
+.turnBar{display:flex;justify-content:center;align-items:center;gap:18px;margin-top:8px;font-size:15px;color:#ffe3a0}.turnBar button{width:48px;height:44px;border:0;background:none;color:#ffd77a;font-size:32px;line-height:1;cursor:pointer}.turnBar button:disabled{opacity:.25}
+.addPics{display:block;text-align:center;margin-top:10px}.picNote{text-align:center;font-size:14px;color:#9adcff;min-height:20px;margin:6px 0 0}
+.lyricRow{display:grid;gap:8px;margin-top:14px}
+/* ---------- tower by artist ---------- */
+.towerView{position:relative}.towerOrder{position:absolute;right:0;top:0;display:grid;gap:4px;justify-items:end}.towerOrder button{border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:#a88f5c;padding:9px 6px;cursor:pointer}.towerOrder [aria-pressed=true]{color:#ffe9b0;text-shadow:0 0 10px #ffa51a}
+.spine.head{grid-template-columns:minmax(0,1fr) auto;padding-left:12px;background:linear-gradient(180deg,#ffe9a6,#e3a22b 55%,#a96c0c);box-shadow:0 3px 8px rgba(0,0,0,.6)}.spine.head span{color:#2a1700}.spine.head em{color:#4a2a00}
+.fan{position:relative;width:100%;aspect-ratio:1}.fan i{position:absolute;width:64%;aspect-ratio:1;border-radius:4px;background:#0e1a33 center/cover;box-shadow:inset 0 0 0 1px rgba(214,243,255,.6),0 8px 20px #000}.fan i:nth-child(1){left:0;top:0}.fan i:nth-child(2){left:12%;top:12%}.fan i:nth-child(3){left:24%;top:24%}.fan i:nth-child(4){left:36%;top:36%}
+/* ---------- the 88 ---------- */
+.fartRoom{position:fixed;inset:0;z-index:130;overflow-y:auto;background:rgba(2,4,10,.96);padding:54px 18px 30px}.fartRoom>div{max-width:520px;margin:0 auto}.fartTop{display:flex;justify-content:space-between;align-items:center}.fartTop h2{margin:0}
+.fartGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:7px;margin-top:12px}.fartGrid button{min-height:46px;border:0;border-radius:10px;font:600 15px inherit;font-family:inherit;color:#d6f3ff;background:rgba(60,150,230,.16);box-shadow:inset 0 0 0 1px rgba(90,190,255,.35);cursor:pointer}.fartGrid .heard{color:#2a1700;background:linear-gradient(180deg,#ffe9a6,#e6a02a)}.fartGrid .now{outline:2px solid #fff}
+#bookModal .bookInner{height:calc(100dvh - 84px);display:flex;flex-direction:column}#bookModal .bookInner>*{flex:none}#bookClose{align-self:flex-start}#bookModal .albumBar{margin-top:auto;order:9}
+.tray>.cloth{bottom:auto;top:-6px;right:-8px}
+.page.words p{color:#2b2010!important}.albumBar .btn{font-size:14.5px}
