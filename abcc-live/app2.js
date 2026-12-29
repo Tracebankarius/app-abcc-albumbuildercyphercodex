@@ -396,8 +396,10 @@ document.getElementById('trackFile').onchange = (e)=>{
   const wrap = document.getElementById('lyricsFields');
   wrap.innerHTML = files.map((f,i)=>`
     <div class="lyricRow">
-      <label>Track ${i+1} lyrics (optional)</label>
-      <textarea class="lyricInput" rows="2" placeholder="Paste lyrics for this track..."></textarea>
+      <label>Track ${i+1}</label>
+      <input type="text" class="nameInput" maxlength="120" aria-label="Track ${i+1} name" value="${esc(cleanName(f.name))}">
+      <textarea class="lyricInput" rows="2" aria-label="Track ${i+1} lyrics" placeholder="Lyrics (optional)"></textarea>
+      <input type="text" class="clipInput" inputmode="url" aria-label="Track ${i+1} clip link" placeholder="Film clip link, YouTube or other (optional)">
     </div>`).join('');
 };
 function forgeMessage(text, kind){
@@ -457,7 +459,11 @@ document.getElementById('saveAlbumBtn').onclick = async ()=>{
     const buildNumber = nextBuildNumber();
     const lyricInputs = document.querySelectorAll('#lyricsFields .lyricInput');
     const lyrics = trackIds.map((t,i)=> (lyricInputs[i] ? lyricInputs[i].value.trim() : ''));
+    const field = c => Array.from(document.querySelectorAll('#lyricsFields .'+c)).map(x => x.value.trim());
+    const trackNames = trackIds.map((t,i)=>field('nameInput')[i]||''), clips = trackIds.map((t,i)=>clipLink(field('clipInput')[i]||''));
+    const booklet = await keepPictures(Array.from(document.getElementById('bookletFiles').files).slice(0,MAX_PICS));
     const newAlbum = {
+      trackNames, clips, booklet,
       title, artist, coverId, coverHash, notes,
       tracks: trackIds, lyrics, secretTracks,
       videoId, isSingle: !!videoId,
@@ -490,6 +496,7 @@ document.getElementById('saveAlbumBtn').onclick = async ()=>{
     document.getElementById('albumNotes').value='';
     document.getElementById('trackFile').value='';
     document.getElementById('videoFile').value='';
+    document.getElementById('bookletFiles').value='';
     document.getElementById('lyricsFields').innerHTML='';
     for(let i=1;i<=3;i++){ document.getElementById('secretFile'+i).value=''; }
     buildShelf();
