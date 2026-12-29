@@ -135,7 +135,7 @@ async function offerForumUpgrade(room){
       seatNote = ' ('+seats.left+' of '+seats.max+' seats open)';
     }
   }
-  if(!confirm(room.name+' needs the '+tierDef.label+' tier ('+tierDef.amount+')'+seatNote+'. Go to Stripe to purchase it now?')) return;
+  if(!await askFirst(room.name+' needs the '+tierDef.label+' tier ('+tierDef.amount+')'+seatNote+'. Go to Stripe to purchase it now?', 'Go to Stripe')) return;
   const r = await apiCall('checkout', {tier:room.buyTier}, 12000);
   if(r && r.ok && r.data && r.data.url) location.href = r.data.url;
   else alert((r && r.data && r.data.error) || 'Could not start the payment page just now. Nothing was charged.');

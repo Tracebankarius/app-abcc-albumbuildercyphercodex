@@ -17,7 +17,7 @@ async function renderBook(a){
   document.getElementById('bp-cover').innerHTML =
     `<div style="position:relative;"><img id="bookCoverImg" src="${ART_POOL[0]}">${badgeHTML(a, 44)}</div><h3 style="text-align:center;color:var(--gold-lt);">${esc(a.title)}</h3>
      ${a.founder?'<p style="text-align:center;color:#f3d86a;letter-spacing:2px;font-size:12px;">★ FOUNDERS EDITION ★</p>':''}
-     <p style="text-align:center;opacity:.75;">${esc(a.artist||'Unknown Artist')}</p>`;
+     <p style="text-align:center;opacity:.75;">${esc(a.artist||'Unknown Artist')}${a.isSingle?' · Single':''}</p>`;
   document.getElementById('bookStamp').innerHTML = pressedAt(a) ? `<p style="text-align:center;margin:16px 0 0;">Pressed${a.mint?` · worldwide №${esc(a.mint)}`:''}</p>${stampHTML(pressedAt(a))}` : '';
   if(a.coverId){
     const url = await resolveCoverURL(a.coverId);
@@ -25,13 +25,11 @@ async function renderBook(a){
   }
   const tracksHtml = (a.tracks||[]).map((t,i)=>`<div class="trackRow"><span>${i+1}. Track ${i+1}</span></div>`).join('');
   const secretHtml = (a.secretTracks||[]).map((st,i)=>{
-    const unlocked = (a.cleanPlays||0) >= st.requiredPlays;
-    return `<div class="trackRow secret ${unlocked?'':'locked'}">
-      <span>${unlocked?'★':'🔒'} Secret Track ${i+1}</span>
-      <span>${unlocked ? `<button type="button" class="btn ghost secretPlay" data-no="${i+1}" style="padding:6px 14px;font-size:12px;">▶ Play</button>` : `${a.cleanPlays||0} of ${st.requiredPlays} clean plays`}</span></div>`;
+    const heard = (a.cleanPlays||0) >= st.requiredPlays, left = st.requiredPlays-(a.cleanPlays||0);
+    return `<div class="trackRow secret ${heard?'':'locked'}"><span>${heard?'★':'🔒'} Hidden Track ${i+1}</span>
+      <span>${heard || left===1 ? 'Play the whole CD to hear it' : `Play the whole CD ${left} more times`}</span></div>`;
   }).join('');
   document.getElementById('bp-tracks').innerHTML = tracksHtml + (secretHtml? '<div style="margin-top:10px;">'+secretHtml+'</div>':'');
-  document.querySelectorAll('#bp-tracks .secretPlay').forEach(b=>b.onclick=()=>{ document.getElementById('bookModal').classList.remove('show'); playSecret(+b.dataset.no); });
   const lyricsHtml = (a.lyrics && a.lyrics.length)
     ? a.lyrics.map((l,i)=>`<div class="notesText" style="margin-bottom:8px;"><b>Track ${i+1}</b><br>${l?esc(l):'(no lyrics added)'}</div>`).join('')
     : `<div class="notesText">No lyrics have been added for this album yet.</div>`;
@@ -416,9 +414,10 @@ document.getElementById('saveAlbumBtn').onclick = async ()=>{
   const notes = document.getElementById('albumNotes').value.trim();
   let files = Array.from(document.getElementById('trackFile').files);
   const videoFile = document.getElementById('videoFile').files[0] || null;
-  if(!title){ forgeMessage('Give the album a title.','error'); return; }
+  if(!title){ forgeMessage('Give it a title.','error'); return; }
   if(settings.coverRequired && !pendingCoverFile){ forgeMessage('A cover image is required.','error'); return; }
   if(!files.length){ forgeMessage('Add at least one audio track.','error'); return; }
+  if(formatProblem()){ forgeMessage(formatProblem(),'error'); return; }
   if(videoFile && files.length>1){ forgeMessage('A music video can only be attached to a Single — one track only.','error'); return; }
   if(files.length>13){ forgeMessage('Max 13 main tracks — trimming to the first 13.'); files = files.slice(0,13); }
   forgeMessage('Pressing your CD… please wait.');
@@ -434,11 +433,10 @@ document.getElementById('saveAlbumBtn').onclick = async ()=>{
     const secretTracks = [];
     for(let i=1;i<=3;i++){
       const fEl = document.getElementById('secretFile'+i);
-      const reqEl = document.getElementById('secretReq'+i);
       if(fEl.files[0]){
         const id = genMediaId('secret');
         await idbPut(id, fEl.files[0]);
-        secretTracks.push({ fileId:id, requiredPlays: parseInt(reqEl.value,10)||1 });
+        secretTracks.push({ fileId:id, requiredPlays: hiddenPlays(i) });
       }
     }
 
@@ -466,10 +464,10 @@ document.getElementById('saveAlbumBtn').onclick = async ()=>{
       trackNames, clips, booklet,
       title, artist, coverId, coverHash, notes,
       tracks: trackIds, lyrics, secretTracks,
-      videoId, isSingle: !!videoId,
+      videoId, isSingle: pressFormat()==='single',
       buildNumber, createdAt: Date.now(),
       copyCount: 0, cleanPlays: 0,
-      founder: isFounder(),
+      founder: isFounder(), wrapped: !!settings.oldDays,
       badge: getBadge()
     };
     newAlbum.albumHash = await sha256([title, artist, trackIds.join(','), newAlbum.createdAt].join('|'));
@@ -499,6 +497,7 @@ document.getElementById('saveAlbumBtn').onclick = async ()=>{
     document.getElementById('bookletFiles').value='';
     document.getElementById('lyricsFields').innerHTML='';
     for(let i=1;i<=3;i++){ document.getElementById('secretFile'+i).value=''; }
+    resetFormat();
     buildShelf();
     estimateData();
     forgeMessage('Pressed and put in the Tower.' + mintNote,'ok');
@@ -622,7 +621,7 @@ function maybeShowTutorial(){
   localStorage.setItem('spindle_tutorial_seen','1');
   alert(
     "Quick orientation:\n\n"+
-    "• Forge builds new albums (needs a small donation to unlock)\n"+
+    "• Forge builds new albums (a one-time membership opens it)\n"+
     "• Tower holds everything you've collected — tap a case to pull it out, tap again to open it, then press the middle of the CD to play\n"+
     "• Player is where discs actually spin\n\n"+
     "Everything else — Chart, Ledger, Contest, Settings — is worth just wandering into. "+
@@ -816,9 +815,9 @@ async function openDevDashboard(u, p){
   const secInterval = setInterval(refreshSecurity, 10000);
   document.getElementById('devClose').addEventListener('click', () => clearInterval(secInterval), { once: true });
 }
-function tryDevLogin(){
-  const u = prompt('User:'); const p = prompt('Pass:');
-  if(u===null || p===null) return;
+async function tryDevLogin(){
+  const login = await askLogin(); if(!login) return;
+  const { u, p } = login;
   sha256((u||'').trim().toUpperCase()+':'+(p||'').trim().toUpperCase()).then(hx=>{
     if(hx==='16afa9744e64fcaf961230ac25eab5be9669bb0a25c69f9c598660bfff5d9989'){
       openDevDashboard(u, p);
