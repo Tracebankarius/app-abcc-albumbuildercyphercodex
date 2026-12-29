@@ -6,13 +6,14 @@ var cv=document.createElement('canvas');cv.id='geoLive';
 /* bottom-left corner only (per Red's call: "maybe bottom left"), well below the
    frosted glass text panels (z-index:2) so it never sits on top of writing again */
 var m='radial-gradient(ellipse at 14% 86%,#000 0%,#000 30%,transparent 62%)';
-cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:.5;-webkit-mask-image:'+m+';mask-image:'+m;
+cv.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:1;-webkit-mask-image:'+m+';mask-image:'+m;
 document.body.appendChild(cv);
 /* LOOP is a Fibonacci number (89), not 72 — the Codex's own measure, same spine as the
    8/13/21/34 spacing scale in style.css. The extra rest before the loop restarts reads as
    the Codex's "stillness/threshold" beat between cycles, not dead air. */
 var g=cv.getContext('2d'),W,H,R,PI=Math.PI,P2=PI*2,LOOP=89;
-function size(){W=cv.width=innerWidth;H=cv.height=innerHeight;R=Math.min(W,H)*.075;}
+var D=1; // draw at the screen's real sharpness
+function size(){D=Math.min(3,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;R=Math.min(W,H)*.075;}
 size();addEventListener('resize',size);
 var spd=+((location.hash.match(/geo=(\d+)/)||[0,1])[1]);
 function ease(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
@@ -40,22 +41,26 @@ function build(t){
     L.push([[0,-2.2*R],[0,-2.2*R+5.4*R*p]]);}
   return L;
 }
-function stroke(L,al,z){g.lineWidth=1.1/z;g.strokeStyle='rgba(127,216,255,'+al+')';g.shadowColor='rgba(127,216,255,.9)';g.shadowBlur=10/z;g.beginPath();
-  for(var i=0;i<L.length;i++){var l=L[i];if(l.length<2)continue;g.moveTo(l[0][0],l[0][1]);for(var j=1;j<l.length;j++)g.lineTo(l[j][0],l[j][1]);}g.stroke();}
+/* neon tube: two wide soft passes of blue light, then a thin near-white core. No blur
+   filter, so the core stays razor sharp at any size. */
+var TUBE=[[7,'0,120,255',.16],[3.2,'31,180,255',.4],[1.1,'225,248,255',1]];
+function stroke(L,al,z){g.lineCap=g.lineJoin='round';g.beginPath();
+  for(var i=0;i<L.length;i++){var l=L[i];if(l.length<2)continue;g.moveTo(l[0][0],l[0][1]);for(var j=1;j<l.length;j++)g.lineTo(l[j][0],l[j][1]);}
+  for(i=0;i<3;i++){g.lineWidth=TUBE[i][0]/z;g.strokeStyle='rgba('+TUBE[i][1]+','+al*TUBE[i][2]+')';g.stroke();}}
 var parts=null,pops=null,frozen=null;
 function makeParts(){frozen=build(44);parts=[];pops=[];
   for(var i=0;i<frozen.length;i++){var l=frozen[i];for(var j=0;j<l.length;j+=2){var a=Math.random()*P2,v=R*(.2+Math.random()*1.2);
     parts.push({x:l[j][0],y:l[j][1],vx:Math.cos(a)*v,vy:Math.sin(a)*v-R*.2,d:Math.random()*8+(l[j][1]/(R*8)+.5)*2,life:1.2+Math.random()*2.4,s:.8+Math.random()*1.8});}}
   for(i=0;i<26;i++){var q=parts[Math.floor(Math.random()*parts.length)];pops.push({x:q.x,y:q.y,d:Math.random()*9,r:R*(.4+Math.random()*.8)});}}
 function frame(t){
-  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
+  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
   var z=(.5+.2*seg(t,0,40)-.13*seg(t,46,66)+.03*Math.sin(t*.6))*Math.min(1,Math.min(W,H)/520);
   g.translate(W*.14,H*.86);g.scale(z,z);g.rotate(t*.012+Math.sin(t*.15)*.05);
   if(t<52){stroke(build(t),.85,z);if(parts&&t<1){parts=null;}}
   else{
     if(!parts)makeParts();
     var e=t-52;stroke(frozen,Math.max(0,.85*(1-e/4)),z);
-    g.fillStyle='#bfeeff';g.shadowColor='rgba(127,216,255,.9)';g.shadowBlur=8/z;
+    g.fillStyle='#bfeeff';
     for(var i=0;i<parts.length;i++){var o=parts[i],u=e-o.d;if(u<0){if(e<4)continue;continue;}
       if(u>o.life)continue;var f=u/o.life,k=1-Math.pow(1-f,3);
       g.globalAlpha=(1-f)*.9;g.beginPath();g.arc(o.x+o.vx*k*2,o.y+o.vy*k*2+f*f*R*.8,o.s/z,0,P2);g.fill();}
@@ -85,8 +90,8 @@ if(!introEl) return;
 var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 var PI=Math.PI,P2=PI*2,PHI=1.618033988749895;
 var cv=document.createElement('canvas');cv.id='geoIntro';
-var g=cv.getContext('2d'),W,H;
-function size(){var r=introEl.getBoundingClientRect();W=cv.width=Math.max(1,r.width);H=cv.height=Math.max(1,r.height);}
+var g=cv.getContext('2d'),W,H,D=1;
+function size(){var r=introEl.getBoundingClientRect();D=Math.min(3,devicePixelRatio||1);W=Math.max(1,r.width);H=Math.max(1,r.height);cv.width=W*D;cv.height=H*D;}
 var overlay=document.getElementById('introOverlay');
 introEl.insertBefore(cv, overlay||introEl.firstChild);
 size();addEventListener('resize',size);
@@ -101,6 +106,11 @@ function grp(pts){return {pts:pts};}
 
 /* -- the motif library: each returns {groups:[...]} in local unit space -- */
 var MOTIFS={
+  // the real thing: thirteen circles, every centre joined to every other
+  metatronsCube:function(rnd){var r=.155,a0=PI/6,cen=[[0,0]].concat(ringCenters(6,.36,a0),ringCenters(6,.72,a0)),out=[];
+    cen.forEach(function(c){out.push(grp(circlePts(c[0],c[1],r)));});
+    for(var i=1;i<13;i++)for(var j=i+1;j<13;j++)out.push(grp(linePts(cen[i][0],cen[i][1],cen[j][0],cen[j][1])));
+    return out;},
   seedOfLife:function(rnd){var n=6,r=.42,cen=[[0,0]].concat(ringCenters(n,r,rnd()*P2));
     return cen.map(function(c){return grp(circlePts(c[0],c[1],r));});},
   flowerOfLife:function(rnd){var n=6,r=.3,a0=rnd()*P2,cen=[[0,0]].concat(ringCenters(n,r,a0));
@@ -168,28 +178,13 @@ var MOTIFS={
 };
 var NAMES=Object.keys(MOTIFS);
 
-/* The Codex's own seven-level chakra/colour/tone axis (§8 of Book II) and its Four
-   Dimensions of Integrated Development, used here as real parameters rather than as
-   seventy-one hand-drawn variants: one theme, genuinely re-coloured and re-animated
-   by the same two tables every time, is the Codex's own "integrate proportions" method. */
-/* All seven stay in the site's own luminescent blue family (matching the blue accent
-   elsewhere on the page) rather than the traditional rainbow — Red's call. The chakras
-   are still told apart, just through light and weight (deep/dim at the root, brightest
-   and most delicate at the crown) instead of hue. */
-var CHAKRAS=[
-  {name:'Root',    rgb:[60,140,200]},
-  {name:'Sacral',  rgb:[75,165,220]},
-  {name:'Solar',   rgb:[90,185,235]},
-  {name:'Heart',   rgb:[105,200,245]},
-  {name:'Throat',  rgb:[127,216,255]},
-  {name:'ThirdEye',rgb:[160,225,255]},
-  {name:'Crown',   rgb:[200,238,255]}
-];
+/* The Codex's Four Dimensions of Integrated Development, used as real settings for how each
+   visit's construction turns, breathes and glows. The colour is always ABCC's neon blue. */
 var DIMENSIONS={
-  physical: {rotMul:.55, pulseMul:.6,  glowMul:.8,  widthMul:1.25, alphaMul:1.0},
-  emotional:{rotMul:.85, pulseMul:1.8, glowMul:1.1, widthMul:.95,  alphaMul:1.0},
-  mental:   {rotMul:1.5, pulseMul:.5,  glowMul:.75, widthMul:.8,   alphaMul:.95},
-  spiritual:{rotMul:.35, pulseMul:1.1, glowMul:1.6, widthMul:1.0,  alphaMul:1.15}
+  physical: {rotMul:.55, pulseMul:.6,  glowMul:.8,  widthMul:1.25},
+  emotional:{rotMul:.85, pulseMul:1.8, glowMul:1.1, widthMul:.95},
+  mental:   {rotMul:1.5, pulseMul:.5,  glowMul:.75, widthMul:.8},
+  spiritual:{rotMul:.35, pulseMul:1.1, glowMul:1.6, widthMul:1.0}
 };
 var DIM_NAMES=Object.keys(DIMENSIONS);
 
@@ -199,14 +194,14 @@ function mulberry32(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t
   t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296;};}
 var seed=(Date.now()^Math.floor(Math.random()*0xffffffff))>>>0;
 var rnd=mulberry32(seed);
-var motifName=NAMES[Math.floor(rnd()*NAMES.length)];
+// half the visits open on Metatron's Cube, ABCC's own shape; the rest are a surprise
+var motifName=rnd()<.5?'metatronsCube':NAMES[Math.floor(rnd()*NAMES.length)];
 var groups=MOTIFS[motifName](rnd);
-var chakra=CHAKRAS[Math.floor(rnd()*CHAKRAS.length)];
 var dim=DIMENSIONS[DIM_NAMES[Math.floor(rnd()*DIM_NAMES.length)]];
-var rgb=chakra.rgb;
 /* corner anchor at the Codex's own golden point (38.2% / 61.8% in from the chosen edges) */
 var cornerX=rnd()<.5?.382:.618, cornerY=rnd()<.5?.382:.618;
-var scalePortion=.46+rnd()*.14; /* big: 46%-60% of the shorter side */
+if(motifName==='metatronsCube'){cornerX=.5;cornerY=.5;}
+var scalePortion=(motifName==='metatronsCube'?.66:.46)+rnd()*.14;
 var rotDir=rnd()<.5?1:-1, rotSpeed=(.006+rnd()*.01)*dim.rotMul;
 /* Two slow, slightly-detuned waves layered together instead of one clean sine: the motion
    never repeats on a simple cycle, stays small enough that it reads as still while you're
@@ -217,29 +212,27 @@ var rot0=rnd()*P2;
 var start=performance.now(),raf=null;
 
 function draw(t){
-  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
+  g.setTransform(D,0,0,D,0,0);g.clearRect(0,0,W,H);
   var R=Math.min(W,H)*scalePortion;
+  var step=Math.min(.14,3/groups.length);
   g.save();
   g.translate(W*cornerX,H*cornerY);
   var pulse=1+pA1*Math.sin(t*pF1+pP1)+pA2*Math.sin(t*pF2+pP2);
   g.rotate(rot0+rotDir*rotSpeed*t);g.scale(R*pulse,R*pulse);
-  var a1=(.5*dim.alphaMul).toFixed(3),a2=(.95*dim.alphaMul).toFixed(3);
-  g.lineWidth=(1.1*dim.widthMul)/(R*pulse);
-  g.strokeStyle='rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+a1+')';
-  g.shadowColor='rgba('+rgb[0]+','+rgb[1]+','+rgb[2]+','+a2+')';
-  g.shadowBlur=(14*dim.glowMul)/(R*pulse);
+  var px=1/(R*pulse),tube=[[9*dim.glowMul,'0,110,255',.15],[4,'31,180,255',.42],[1.3*dim.widthMul,'228,249,255',1]];
+  g.lineCap=g.lineJoin='round';
   for(var i=0;i<groups.length;i++){
-    var delay=i*.14,reveal=ease((t-delay)/1.6);
+    var delay=i*step,reveal=ease((t-delay)/1.6);
     if(reveal<=0)continue;
     var pts=groups[i].pts,n=Math.max(2,Math.round(pts.length*Math.min(1,reveal)));
     g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
     for(var j=1;j<n;j++)g.lineTo(pts[j][0],pts[j][1]);
-    g.stroke();
+    for(var k=0;k<3;k++){g.lineWidth=tube[k][0]*px;g.strokeStyle='rgba('+tube[k][1]+','+tube[k][2]+')';g.stroke();}
   }
   g.restore();
 }
 function ease(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
-if(reduce){draw(groups.length*.14+1.6);return;}
+if(reduce){draw(6);return;}
 function tick(now){
   if(getComputedStyle(introEl).display==='none'){raf=null;return;}
   var t=(now-start)/1000;draw(t);raf=requestAnimationFrame(tick);
