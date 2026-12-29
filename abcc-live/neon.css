@@ -1,0 +1,117 @@
+/* ================= NEON =================
+   Red's look: golden writing that glows from inside, blue that glows neon blue,
+   razor-sharp lines, and a CD that shines. Loaded last, so it wins.
+   Every glow is a bright core first, then coloured light spilling out of it. */
+:root{
+  --gold:#f0b020; --gold-lt:#ffc42e; --gold-dk:#b87a0c;
+  --blue:#4fd2ff; --blue-dk:#1587c4;
+  --lit-gold:0 0 8px rgba(255,165,10,.8), 0 0 20px rgba(255,140,0,.55);
+  --lit-gold-big:0 0 9px #ffa91a, 0 0 22px rgba(255,160,0,.9), 0 0 48px rgba(255,140,0,.55);
+  --lit-blue:0 0 7px rgba(0,170,255,.95), 0 0 18px rgba(0,140,255,.65);
+  --lit-blue-big:0 0 9px #1fb4ff, 0 0 22px rgba(0,150,255,.95), 0 0 48px rgba(0,120,255,.6);
+}
+body:not(.light){text-shadow:var(--lit-gold);}
+body.light{--lit-gold:none;--lit-gold-big:none;--lit-blue:none;--lit-blue-big:none;--gold-lt:#7a4f00;--blue:#0a5f8f;}
+
+/* ---------- writing ---------- */
+.brandmark,h1,h2,h3,.contestTitle,.forgeDoorCaption,.markCard:not(.small){color:#ffd04a;text-shadow:var(--lit-gold-big);}
+body.light .brandmark,body.light h1,body.light h2,body.light h3,body.light .contestTitle{color:var(--gold-lt);}
+.brandmark{overflow:visible;}
+.subbrand,.buildTag,.contestKicker,.manifestoTitle,.sgroup label.h,.lcd,.cbox span,.markCard.small,.navBack,.artistBadge,
+.btn.ghost,.forgeSectionTitle,.chartRow .cnum,.fc-crown,.bookPage .trackRow.secret,.foundBanner,.ledgerStatus,.forumRoomCard b,.forumPost b{
+  color:#a6ebff;opacity:1;text-shadow:var(--lit-blue);}
+.forumRoomCard,.forumPost{text-shadow:0 0 6px rgba(0,160,255,.7);}
+.markCard.small,.cbox span,.lcd{text-shadow:var(--lit-blue-big);}
+/* small print was faded to a dull yellow; bring it up to full light */
+main p[style*="opacity"],main .contestBlurb,main .manifesto p,.countdownNote,.cbox label,#nowPlaying,.tierOpt span,.forumRoomCard span,.plaqueRow{opacity:1!important;}
+/* pop-up cards are blue all the way through */
+#historyPage,#signInOverlay,#guardianOverlay,#devDashOverlay,#contactOverlay,#coverPipOverlay,#appealOverlay{text-shadow:0 0 6px rgba(0,160,255,.65);}
+#historyPage :is(h2,h3),#signInOverlay h3,#guardianOverlay h3,#devDashOverlay :is(h2,h3),#contactOverlay h3,#coverPipOverlay h3{color:#c9f3ff!important;text-shadow:var(--lit-blue-big);}
+/* dark writing on lit buttons stays crisp */
+.btn:not(.ghost),nav button.active,.branchBtn:active,.tierTabBtn.active,.bookTabBtn.active,.srow .mini,.chartRow button,.founderTag,.founderRibbon,
+button[style*="06060a"],input,textarea,select{text-shadow:none!important;}
+input,textarea,select{color:#ffd86b;}
+
+/* ---------- buttons and edges ---------- */
+.btn:not(.ghost),nav button.active,.tierTabBtn.active,.srow .mini,.chartRow button{
+  background:linear-gradient(160deg,#fff0b3 0%,#ffcb3d 28%,#f0a413 68%,#ffd560 100%);color:#231500;
+  box-shadow:0 0 0 1px #ffe49a,0 0 16px rgba(255,170,20,.75),0 0 38px -4px rgba(255,150,0,.6);}
+.srow .mini{font-weight:600;box-shadow:0 0 0 1px #ffe49a,0 0 10px rgba(255,170,20,.6);}
+.btn.ghost,.navBack{border:1.5px solid #8fe3ff;background:rgba(0,120,220,.16);
+  box-shadow:0 0 8px rgba(0,170,255,.95),0 0 24px rgba(0,140,255,.55),inset 0 0 12px rgba(0,160,255,.4);}
+nav button:not(.active):not(.navBack),.branchBtn,.tierTabBtn:not(.active),.bookTabBtn:not(.active),.shelfShortcut{
+  border:1.5px solid #ffc94a;box-shadow:0 0 7px rgba(255,170,20,.65),inset 0 0 8px rgba(255,170,20,.2);}
+.gateCard,.contestHero,.syncPanel,.forumRoomCard:not(.locked),.forgeSection,.cbox,.lcd,.ledgerRow,.bookInner{
+  border:1.5px solid #6fd8ff;box-shadow:0 0 8px rgba(0,170,255,.85),0 0 26px rgba(0,130,255,.45),inset 0 0 14px rgba(0,140,255,.18);}
+.manifesto,.tierOpt,.markCard:not(.small),.chartRow,.submitBox input[type=text],.coverPick{border-color:#ffc94a;box-shadow:0 0 8px rgba(255,170,20,.5),inset 0 0 10px rgba(255,170,20,.12);}
+.markCard.small{border-color:#6fd8ff;box-shadow:0 0 8px rgba(0,170,255,.8);}
+.tierOpt.active{box-shadow:0 0 0 2px #ffe08a,0 0 20px rgba(255,170,20,.8);}
+header{border-bottom:1.5px solid #ffc94a;box-shadow:0 1px 12px rgba(255,170,20,.5);background:rgba(2,4,10,.82);}
+.jewel{border-color:rgba(255,201,74,.75);color:#ffcb3d;box-shadow:0 0 6px rgba(255,170,20,.3);}
+.pixel{background:#050a14;border-color:#2b7fb0;box-shadow:inset 0 0 4px rgba(0,160,255,.35);}
+.pixel.filled{background:linear-gradient(135deg,#fff0b3,#ffb520);border-color:#ffe49a;box-shadow:0 0 10px rgba(255,170,20,.95);}
+.pixel.synced{background:linear-gradient(135deg,#d9f6ff,#1fb4ff);border-color:#a6ebff;box-shadow:0 0 10px rgba(0,170,255,.95);}
+.toggle.on{background:#f0a413;box-shadow:0 0 12px rgba(255,170,20,.8);}
+.iconRail img{border:1.5px solid #8fe3ff;box-shadow:0 0 8px rgba(0,170,255,.95),0 0 22px rgba(0,130,255,.6);}
+.controls button{color:#ffd65c;filter:drop-shadow(0 0 5px rgba(255,170,20,.95)) drop-shadow(0 0 14px rgba(255,150,0,.6));}
+.mchip{opacity:.8;}
+
+button[title="Contact the developer"]{border:1.5px solid #8fe3ff!important;color:#c9f3ff!important;box-shadow:0 0 8px rgba(0,170,255,.95),0 0 22px rgba(0,130,255,.55);}
+
+/* ---------- line art: sharp core, neon light around it ---------- */
+/* it lives behind everything now, so it can be bright without covering the writing */
+.app{z-index:2;}
+body::before,body::after{z-index:0;opacity:.75!important;filter:drop-shadow(0 0 1px #1fb4ff) drop-shadow(0 0 5px #008cff);}
+.geoCorner{z-index:0;opacity:.95;filter:drop-shadow(0 0 1px #1fb4ff) drop-shadow(0 0 5px #008cff) drop-shadow(0 0 12px rgba(0,110,255,.8));}
+.geoCorner.mid3{opacity:.8;}
+body.light .geoCorner,body.light::before,body.light::after{opacity:.35!important;}
+/* the art behind the app is shown whole, at its own size, instead of blown up until it blurs */
+.bgLayer{background-size:contain;background-repeat:no-repeat;filter:none;
+  -webkit-mask-image:radial-gradient(ellipse 75% 60% at 50% 50%,#000 45%,transparent 100%);mask-image:radial-gradient(ellipse 75% 60% at 50% 50%,#000 45%,transparent 100%);}
+.bgLayer.on{opacity:.13;}
+/* the opening clips are small videos: soft light at the back, with sharp drawn lines in front */
+#introVideo{opacity:.2;}
+#introOverlay{background:rgba(2,5,14,.86);backdrop-filter:none;-webkit-backdrop-filter:none;border:1.5px solid #6fd8ff;
+  box-shadow:0 0 10px rgba(0,170,255,.9),0 0 34px rgba(0,130,255,.55),inset 0 0 20px rgba(0,120,255,.2);}
+/* dark glass behind writing: see-through, never frosted, so lines stay sharp */
+.gateCard,.forgeSection,.contestHero,.contestBlurb,.manifesto,.donorWall,.settingsList,.syncPanel,#ledgerList,.forumRoomCard{backdrop-filter:none;-webkit-backdrop-filter:none;}
+body:not(.light) :is(.gateCard,.forgeSection,.contestHero,.manifesto,.syncPanel,.forumRoomCard:not(.locked)){background:rgba(2,6,16,.8);}
+body:not(.light) .contestBlurb{background:none;}
+body:not(.light) :is(#view-chart,#view-ledger,#view-forums,#view-settings,#view-contest,#view-forge){background:rgba(2,5,14,.72);border-radius:18px;box-shadow:0 0 0 8px rgba(2,5,14,.72);}
+body:not(.light) .settingsList{background:none;}
+
+/* ---------- the CD ---------- */
+.disc{border:2px solid #f4fbff;
+  background:
+    repeating-radial-gradient(circle at center,rgba(255,255,255,.16) 0 .6px,rgba(20,30,60,.10) .6px 1.8px,transparent 1.8px 3px),
+    conic-gradient(from 20deg,
+      #f7fbff 0deg,#cfd9e6 14deg,#ff7fd0 26deg,#ffb84a 34deg,#fff27a 41deg,#6dffc0 49deg,#46d0ff 58deg,#8f7bff 68deg,#dfe7f2 84deg,
+      #9fabba 112deg,#eef4fb 138deg,#b9c4d2 160deg,
+      #f7fbff 180deg,#cfd9e6 194deg,#ff7fd0 206deg,#ffb84a 214deg,#fff27a 221deg,#6dffc0 229deg,#46d0ff 238deg,#8f7bff 248deg,#dfe7f2 264deg,
+      #9fabba 292deg,#eef4fb 318deg,#b9c4d2 340deg,#f7fbff 360deg);
+  box-shadow:0 0 0 1px #8fe3ff,0 0 22px rgba(140,215,255,.95),0 0 60px rgba(0,140,255,.6),inset 0 0 3px 1px #fff,inset 0 0 22px rgba(20,40,90,.35);}
+/* clear inner ring and hub, like a real disc */
+.disc::before{content:"";position:absolute;inset:31%;border-radius:50%;
+  background:radial-gradient(circle,rgba(210,235,255,.25) 0 55%,rgba(255,255,255,.9) 57%,rgba(150,170,195,.75) 62%,rgba(240,248,255,.85) 74%,rgba(160,178,200,.6) 100%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.9),0 0 8px rgba(20,40,90,.5);}
+.disc::after{border:2px solid #ffd65c;box-shadow:0 0 10px rgba(255,180,30,.9);}
+.disc.founderDisc{border-color:#ffd65c;box-shadow:0 0 0 2px #ffe49a,0 0 28px rgba(255,180,30,1),0 0 70px rgba(255,150,0,.65),inset 0 0 0 4px rgba(255,205,70,.95),inset 0 0 18px rgba(90,50,0,.35);}
+/* the shine stays put while the disc turns under it, the way light really falls on a CD */
+.discWrap::after{content:"";position:absolute;inset:2px;border-radius:50%;pointer-events:none;z-index:1;mix-blend-mode:screen;
+  background:conic-gradient(from -52deg,transparent 0deg,rgba(255,255,255,.95) 13deg,transparent 30deg,transparent 176deg,rgba(255,255,255,.8) 193deg,transparent 212deg,transparent 360deg),
+    radial-gradient(circle at 32% 22%,rgba(255,255,255,.75),transparent 30%);
+  -webkit-mask-image:radial-gradient(circle,transparent 27%,#000 28%);mask-image:radial-gradient(circle,transparent 27%,#000 28%);
+  animation:cdGleam 7s ease-in-out infinite;}
+@keyframes cdGleam{0%,100%{transform:rotate(-9deg);opacity:.85}50%{transform:rotate(14deg);opacity:1}}
+@media (prefers-reduced-motion:reduce){.discWrap::after{animation:none}}
+
+/* ---------- solid backing, so lines never cross the words ---------- */
+body:not(.light) :is(.btn.ghost,.navBack,.shelfShortcut,.artistBadge){background-color:rgba(2,16,38,.92);}
+body:not(.light) .jewel:not(.filled){background-color:rgba(4,8,18,.86);}
+
+/* ---------- light mode: ink instead of light ---------- */
+body.light header{background:rgba(255,250,235,.9);}
+body.light :is(.subbrand,.buildTag,.contestKicker,.manifestoTitle,.sgroup label.h,.navBack,.artistBadge,.btn.ghost,.forgeSectionTitle,.chartRow .cnum,.forumRoomCard b,.forumRoomCard,.forumPost b,.ledgerStatus){color:#0a4f7a;text-shadow:none;}
+body.light :is(.btn.ghost,.navBack,.forumRoomCard:not(.locked)){background:rgba(255,255,255,.85);}
+body.light .forumRoomCard.locked{opacity:.5!important;}
+body.light .bgLayer.on{opacity:.08;}
