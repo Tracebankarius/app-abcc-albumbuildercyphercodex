@@ -10,6 +10,7 @@ const MILESTONES = [
   {id:'collected_3', type:'collected', threshold:3, label:'Starter Shelf'},
   {id:'collected_120', type:'collected', threshold:120, label:'Full Spindle'},
   {id:'hours_12', type:'hours', threshold:12, label:'12-Hour Listener'},
+  {id:'the_88', type:'farts', threshold:1, label:'Right Place, Wrong Day'},
 ];
 function getStats(){
   return JSON.parse(localStorage.getItem('spindle_stats')||JSON.stringify({created:0,hours:0,unlocked:[]}));
@@ -18,7 +19,7 @@ function saveStats(s){ localStorage.setItem('spindle_stats', JSON.stringify(s));
 function checkMilestones(){
   const stats = getStats();
   const collected = getAlbums().filter(Boolean).length;
-  const values = { created: stats.created, collected, hours: stats.hours };
+  const values = { created: stats.created, collected, hours: stats.hours, farts: stats.farts || 0 };
   let newlyUnlocked = null;
   MILESTONES.forEach(m=>{
     if(values[m.type] >= m.threshold && !stats.unlocked.includes(m.id)){
