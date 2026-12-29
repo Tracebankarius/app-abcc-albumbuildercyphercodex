@@ -4,6 +4,8 @@
 //   STRIPE_WEBHOOK_SECRET  (whsec_..., optional backup, from the Stripe webhook endpoint)
 import { makeApi, netlifyStore, realStripe } from '../../lib/core.mjs';
 import { withArtists } from '../../lib/artists.mjs';
+import { withMembers } from '../../lib/members.mjs';
+import { withContest } from '../../lib/contest.mjs';
 
 export const config = { path: '/api/*' };
 
@@ -16,7 +18,7 @@ export default async (req, context) => {
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
     siteUrl: process.env.URL || '',
   };
-  const api = withArtists(makeApi(parts), parts);
+  const api = withContest(withMembers(withArtists(makeApi(parts), parts), parts), parts);
   const clientIp = context?.ip || req.headers.get('x-nf-client-connection-ip') || '';
   return api.handle(req, clientIp);
 };
