@@ -32,19 +32,20 @@
   <div id="introOverlay">
     <div class="brandmark">~∆lbumβuildɛr€yphɛr€○dɛx~</div>
     <div class="subbrand">Discographies OF Dreams</div>
+    <p class="introBlurb">Remember the good old days with CDs? Do you miss them? I know I do.</p>
     <div id="introStage"></div>
     <div class="introBtns">
       <button class="btn" id="btnSignIn">Sign In</button>
       <button class="btn ghost" id="btnGuest">Continue as Guest</button>
     </div>
-    <div class="buildTag">BUILD 29 DEC 18:15</div>
+    <div class="buildTag">BUILD 29 DEC 20:30</div>
   </div>
 </div>
 
 
 <div class="app" id="app" style="display:none;">
   <header>
-    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 29 DEC 18:15</div></div>
+    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 29 DEC 20:30</div></div>
     <button type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="navRoot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
     <nav id="navRoot" class="navRoot" aria-label="Main">
       <button class="branchBtn" data-branch="listen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 5.6a6.4 6.4 0 0 1 6.4 6.4"/></svg>Listen</button>
@@ -215,6 +216,16 @@
       <div class="forge" id="forgeForm" style="display:none;">
         <div id="upgradeRow" style="display:none;"><button type="button" class="btn ghost" id="upgradeFounderBtn">★ Upgrade to Founders Edition (AU$33)</button></div>
         <div class="forgeSection">
+          <div class="forgeSectionTitle">What are you pressing?</div>
+          <div class="tierPick" id="formatPick">
+            <button type="button" class="tierOpt active" data-format="album"><b>Album</b><span>2 to 13 tracks</span></button>
+            <button type="button" class="tierOpt" data-format="single"><b>Single</b><span>1 to 3 tracks</span></button>
+          </div>
+          <label for="trackCount">How many tracks?</label>
+          <select id="trackCount"></select>
+        </div>
+
+        <div class="forgeSection">
           <div class="forgeSectionTitle">Basics</div>
           <input type="text" id="albumTitle" placeholder="Album title">
           <input type="text" id="albumArtist" placeholder="Artist">
@@ -227,24 +238,25 @@
         </div>
 
         <div class="forgeSection">
-          <div class="forgeSectionTitle">Tracks <span class="forgeSectionHint">max 13</span></div>
+          <div class="forgeSectionTitle">Tracks <span class="forgeSectionHint" id="trackHint"></span></div>
           <input type="file" id="trackFile" accept="audio/*" multiple>
           <div id="lyricsFields"></div>
         </div>
 
-        <div class="forgeSection">
-          <div class="forgeSectionTitle">Music Video <span class="forgeSectionHint long">optional — if used, this album must be a Single (1 track)</span></div>
+        <div class="forgeSection" id="videoSection">
+          <div class="forgeSectionTitle">Music Video <span class="forgeSectionHint long">optional, for a one-track single</span></div>
           <input type="file" id="videoFile" accept="video/*">
         </div>
 
         <div class="forgeSection">
-          <div class="forgeSectionTitle">Secret Tracks <span class="forgeSectionHint long">up to 3 — unlock on clean full playthroughs</span></div>
-          <div class="secretRow"><input type="file" id="secretFile1" accept="audio/*">
-            <input type="number" id="secretReq1" value="1" min="1" style="width:60px;" title="clean plays required"></div>
-          <div class="secretRow"><input type="file" id="secretFile2" accept="audio/*">
-            <input type="number" id="secretReq2" value="4" min="1" style="width:60px;" title="clean plays required"></div>
-          <div class="secretRow"><input type="file" id="secretFile3" accept="audio/*">
-            <input type="number" id="secretReq3" value="7" min="1" style="width:60px;" title="clean plays required"></div>
+          <div class="forgeSectionTitle">Hidden Tracks <span class="forgeSectionHint long">optional, up to 3</span></div>
+          <p class="hiddenAsk">Do you want to add a hidden track? People only hear it by playing the whole CD from beginning to end.</p>
+          <div class="hiddenRow"><label for="secretFile1">Hidden track 1</label><input type="file" id="secretFile1" accept="audio/*">
+            <small>Plays when the whole CD has been played all the way through.</small></div>
+          <div class="hiddenRow" hidden><label for="secretFile2">Hidden track 2</label><input type="file" id="secretFile2" accept="audio/*">
+            <select id="secretWhen2" aria-label="When hidden track 2 plays"><option value="after">Straight after hidden track 1</option><option value="2">After 2 full plays of the CD</option><option value="3">After 3 full plays of the CD</option><option value="4">After 4 full plays of the CD</option><option value="5">After 5 full plays of the CD</option><option value="7">After 7 full plays of the CD</option><option value="10">After 10 full plays of the CD</option><option value="13">After 13 full plays of the CD</option></select></div>
+          <div class="hiddenRow" hidden><label for="secretFile3">Hidden track 3</label><input type="file" id="secretFile3" accept="audio/*">
+            <select id="secretWhen3" aria-label="When hidden track 3 plays"><option value="after">Straight after hidden track 2</option><option value="2">After 2 full plays of the CD</option><option value="3">After 3 full plays of the CD</option><option value="4">After 4 full plays of the CD</option><option value="5">After 5 full plays of the CD</option><option value="7">After 7 full plays of the CD</option><option value="10">After 10 full plays of the CD</option><option value="13">After 13 full plays of the CD</option></select></div>
         </div>
 
         <div class="forgeSection">
@@ -281,6 +293,16 @@
           <div class="sgroup">
             <label class="h">Tower</label>
             <div class="srow"><span>Show Roman numerals</span><div class="toggle" id="tgRoman"><div class="knob"></div></div></div>
+          </div>
+          <div class="sgroup">
+            <label class="h">True CD Life Simulator</label>
+            <div class="cdLife">
+              <p>Some things about owning a CD are hard to put into a CD simulator. That nostalgic feeling only comes with a real, true CD. We've tried to recreate it in a number of ways, and we hope you enjoy the penance that comes with true CD ownership.</p>
+              <ul><li>Cellophane that won't come off</li><li>Hinges that snap</li><li>Putting it in upside down</li><li>Leaving it on the dashboard to warp</li><li>Skipping when you walk</li><li>Toothpaste on the scratches</li></ul>
+              <p>And the good old question, when a friend's putting the pressure on to borrow one: should you lend it or not? Because you're left wondering, if I lend this, will I ever see it again?</p>
+            </div>
+            <div class="srow"><span>Live the true CD life</span><div class="toggle" id="tgOldDays"><div class="knob"></div></div></div>
+            <p class="quiet">Off, none of this happens.</p>
           </div>
           <div class="sgroup">
             <label class="h">Forge</label>
@@ -437,19 +459,23 @@
   <button class="btn ghost" id="forgeDoorSkip">Skip</button>
 </div>
 
+<script src="notice.js"></script>
 <script src="app1_1a1.js"></script>
 <script src="app1_1a2.js"></script>
 <script src="app1_1a3.js"></script>
 <script src="app1_1b.js"></script>
 <script src="app1_1c.js"></script>
 <script src="app1_2.js"></script>
+<script src="hidden.js"></script>
 <script src="app1_3.js"></script>
 <script src="guardians.js"></script>
 <script src="app2.js"></script>
+<script src="format.js"></script>
 <script src="forums.js"></script>
 <script src="chart.js"></script>
 <script src="contest.js"></script>
 <script src="accounts.js"></script>
+<script src="signout.js"></script>
 <script src="history.js"></script>
 <script src="clock.js"></script>
 <script src="nav.js"></script>
@@ -459,6 +485,8 @@
 <script src="booklet.js"></script>
 <script src="extras.js"></script>
 <script src="share.js"></script>
+<script src="borrow.js"></script>
+<script src="olddays.js"></script>
 <script type="module" src="scene.js"></script>
 
 </body>

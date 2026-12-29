@@ -30,8 +30,8 @@ document.getElementById('submitPromoBtn').onclick = ()=>{
     encodeURIComponent('ABCC Promo Video Submission') +
     '&body=' + encodeURIComponent('My name/handle: \n\nLink or note about the attached video: \n\n(Attach your video file to this email before sending.)');
 };
-document.getElementById('eraseBtn').onclick = ()=>{
-  if(confirm('Erase all ABCC data on this device? This cannot be undone.')){
+document.getElementById('eraseBtn').onclick = async ()=>{
+  if(await askFirst('Erase all ABCC data on this device? This cannot be undone.', 'Erase')){
     Object.keys(localStorage).filter(k=>k.startsWith('spindle_')).forEach(k=>localStorage.removeItem(k));
     indexedDB.deleteDatabase('spindle-audio');
     indexedDB.deleteDatabase(MEDIA_DB);

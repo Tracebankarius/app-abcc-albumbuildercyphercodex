@@ -27,3 +27,13 @@
   from = "/reddev4444"
   to = "/index.html"
   status = 200
+
+# Only the site's own script files (and the two libraries it uses) may run. Anything typed into
+# a title, a name or a forum post can never run as code. If the importmap line in index.html
+# changes, its sha256 here and in lib/share.mjs has to change with it.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "script-src 'self' 'sha256-LMRQHBdmpsf967ulA3yK5RgCPvlK95SIl24M+V9wplg=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/three@0.170.0/; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

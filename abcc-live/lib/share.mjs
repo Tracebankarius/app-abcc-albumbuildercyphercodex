@@ -137,6 +137,8 @@ export function withShares(core, { store, media }) {
 }
 
 const h = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Same script lock as netlify.toml, whose headers do not reach pages made by a function.
+export const SCRIPT_LOCK = "script-src 'self' 'sha256-LMRQHBdmpsf967ulA3yK5RgCPvlK95SIl24M+V9wplg=' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net/npm/three@0.170.0/; object-src 'none'; base-uri 'self'; frame-ancestors 'self'";
 // The page behind a link: the normal site, told which album it is, with a preview that shows the square cover.
 export async function albumPage(req, { store, media, page }) {
   const url = new URL(req.url), [, , id, pic] = url.pathname.split('/'), rec = await readShare(store, id), live = !!rec?.live;
@@ -146,9 +148,9 @@ export async function albumPage(req, { store, media, page }) {
   }
   const here = `${url.origin}/a/${h(live ? id : '')}`, name = live ? rec.meta.title + (rec.meta.artist ? ' by ' + rec.meta.artist : '') : 'Album Builder Cypher Codex';
   const say = live ? 'A CD pressed on Album Builder Cypher Codex. Tap the cover to open the case and play it.' : 'This album is not online any more.';
-  const head = `<base href="/"><script>window.SHARED_ID=${JSON.stringify(live ? id : 'gone')}</script>
+  const head = `<base href="/"><meta name="shared-album" content="${live ? h(id) : 'gone'}">
 <meta name="description" content="${h(say)}"><meta property="og:type" content="music.album"><meta property="og:site_name" content="Album Builder Cypher Codex"><meta property="og:title" content="${h(name)}"><meta property="og:description" content="${h(say)}"><meta property="og:url" content="${here}">
 ${live ? `<meta property="og:image" content="${here}/cover.jpg?v=${rec.ver}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="1200"><meta property="og:image:alt" content="Front cover of ${h(name)}"><meta name="twitter:card" content="summary"><meta name="twitter:title" content="${h(name)}"><meta name="twitter:description" content="${h(say)}"><meta name="twitter:image" content="${here}/cover.jpg?v=${rec.ver}">` : ''}`;
   const html = (await page()).replace('<head>', () => '<head>\n' + head).replace(/<title>[^<]*<\/title>/, () => `<title>${h(name)}</title>`);
-  return new Response(html, { status: live ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' } });
+  return new Response(html, { status: live ? 200 : 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': SCRIPT_LOCK, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
 }

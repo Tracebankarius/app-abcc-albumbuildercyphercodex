@@ -52,7 +52,7 @@
       };
       return;
     }
-    pulled.innerHTML = a ? `<button type="button" class="case${a.founder ? ' founder' : ''}${gone(a) ? ' gone' : ''}" aria-label="Open ${esc(a.title)}"></button><b>${esc(a.title)}</b><small>${esc(a.artist || 'Unknown')}</small>${a.copyOf ? `<small>Copy ${esc(a.copyIndex)}</small>` : ''}<button type="button" class="btn">${gone(a) ? 'Check the case' : 'Open'}</button>`
+    pulled.innerHTML = a ? `<button type="button" class="case${a.founder ? ' founder' : ''}${gone(a) ? ' gone' : ''}" aria-label="Open ${esc(a.title)}"></button><b>${esc(a.title)}</b><small>${esc(a.artist || 'Unknown')}${a.isSingle ? ' · Single' : ''}</small>${a.copyOf ? `<small>Copy ${esc(a.copyIndex)}</small>` : ''}<button type="button" class="btn">${gone(a) ? 'Check the case' : 'Open'}</button>`
       : `<div class="case empty">${no === undefined ? '' : number(no)}</div><small>Empty slot</small>`;
     if(a){ art(a, pulled.firstChild); pulled.querySelectorAll('button').forEach(b => b.onclick = () => open(i)); }
   }

@@ -74,7 +74,7 @@ document.getElementById('copyDiscBtn').onclick = async ()=>{
   const copy = JSON.parse(JSON.stringify(currentAlbum));
   copy.copyOf = currentAlbum.buildNumber;
   copy.copyIndex = currentAlbum.copyCount;
-  copy.cleanPlays = 0;
+  copy.cleanPlays = 0; copy.wrapped = false; copy.hinge = false;
   copy.opens=0; copy.fingerprints=[]; copy.scratches=0; copy.missingCycle=0;
   copy.missingActive=false; copy.missingOpensNeeded=0; copy.trulyGone=false; copy.hidingGuestBuild=null;
   copy.nextMissingThreshold = 20+Math.floor(Math.random()*11);
