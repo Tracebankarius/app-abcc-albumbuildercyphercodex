@@ -25,10 +25,13 @@ setInterval(()=>{
 function playPromo(onDone){
   const overlay = document.getElementById('promoOverlay');
   const video = document.getElementById('promoVideo');
+  if(video.error || video.networkState===3){ if(onDone) onDone(); return; } // no promo uploaded: carry straight on
   video.currentTime = 0;
   overlay.classList.add('show');
   video.play().catch(()=>{});
+  let over = false;
   function finish(){
+    if(over) return; over = true;
     overlay.classList.remove('show');
     video.pause();
     video.removeEventListener('ended', finish);
