@@ -37,14 +37,14 @@
       <button class="btn" id="btnSignIn">Sign In</button>
       <button class="btn ghost" id="btnGuest">Continue as Guest</button>
     </div>
-    <div class="buildTag">BUILD 29 DEC 17:30</div>
+    <div class="buildTag">BUILD 29 DEC 18:15</div>
   </div>
 </div>
 
 
 <div class="app" id="app" style="display:none;">
   <header>
-    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 29 DEC 17:30</div></div>
+    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 29 DEC 18:15</div></div>
     <button type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="navRoot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
     <nav id="navRoot" class="navRoot" aria-label="Main">
       <button class="branchBtn" data-branch="listen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 5.6a6.4 6.4 0 0 1 6.4 6.4"/></svg>Listen</button>
@@ -84,7 +84,7 @@
         </div>
         <div id="nowPlaying" style="opacity:.75;font-size:13px;">Nothing loaded — visit the Tower</div>
         <div class="openRow"><button class="btn ghost" id="openBookBtn">Open the Book</button></div>
-        <button class="shelfShortcut" id="shelfShortcutBtn">
+        <button class="shelfShortcut" id="shelfShortcutBtn" hidden>
           <span class="shelfIc" aria-hidden="true"></span> CD Tower
         </button>
       </div>
@@ -252,6 +252,11 @@
           <textarea id="albumNotes" rows="3" placeholder="What's the story behind this one?"></textarea>
         </div>
 
+        <div class="forgeSection">
+          <div class="forgeSectionTitle">Booklet Pictures <span class="forgeSectionHint">optional, up to 8</span></div>
+          <input type="file" id="bookletFiles" accept="image/*" multiple>
+        </div>
+
         <button class="btn" id="saveAlbumBtn">Press it to CD</button>
         <div id="forgeStatus" style="display:none;text-align:center;font-size:13px;padding:10px;border-radius:8px;margin-top:4px;"></div>
       </div>
@@ -312,6 +317,7 @@
             <label class="h">Milestones</label>
             <div class="milestoneGrid" id="milestoneGrid"></div>
             <div id="historyRow"></div>
+            <div id="fartRow"></div>
           </div>
           <div class="sgroup">
             <label class="h">Data</label>
@@ -450,6 +456,9 @@
 <script src="disc.js"></script>
 <script src="cdcare.js"></script>
 <script src="tower.js"></script>
+<script src="booklet.js"></script>
+<script src="extras.js"></script>
+<script src="share.js"></script>
 <script type="module" src="scene.js"></script>
 
 </body>
