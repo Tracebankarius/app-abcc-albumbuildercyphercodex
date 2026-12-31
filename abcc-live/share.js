@@ -66,7 +66,7 @@
     if(!a) return; el('sharePanel')?.remove();
     const p = document.createElement('div'); p.id = 'sharePanel'; p.innerHTML = `<div class="shareBox" role="dialog" aria-label="Share ${esc(a.title)}"><button type="button" class="shut" aria-label="Close">✕</button><img alt="Front cover of ${esc(a.title)}"><b>${esc(a.title)}</b><small>${esc(a.artist || '')}</small><div class="shareBody"></div></div>`;
     document.body.appendChild(p); const body = p.querySelector('.shareBody'); p.querySelector('.shut').onclick = () => p.remove(); p.onclick = e => { if(e.target === p) p.remove(); };
-    const own = !!a.shareKey, member = !!localStorage.getItem('spindle_license'); let front = null;
+    const own = !!a.shareKey, online = !!a.shareId, member = !!localStorage.getItem('spindle_license'); let front = null;
     const getFront = async () => front = front || await squareFront(a); getFront().then(b => { p.querySelector('img').src = URL.createObjectURL(b); }).catch(() => {});
     const go = async () => {
       body.innerHTML = '<div class="bar"><i></i></div><p role="status">Getting it ready…</p>'; const fill = body.querySelector('i'), note = body.querySelector('p');
@@ -95,6 +95,7 @@
       };
     }
     a.shareId ? ready() : first();
+    if(online && !own){ const r = document.createElement('button'); r.type = 'button'; r.className = 'report'; r.textContent = 'Report this album'; r.onclick = () => reportAlbum(a); p.querySelector('.shareBox').appendChild(r); }
   }
   window.shareAlbum = openPanel;
   window.albumLink = a => a.shareId ? linkFor(a.shareId) : '';
@@ -124,7 +125,8 @@
     const head = '<h3 style="margin:0 0 8px;font-size:14px;color:#3fd0ff;">Albums online</h3>', r = await apiCall('dev-share-list', { u, p }, 9000);
     if(!r || !r.ok){ box.innerHTML = head + 'Could not load.'; return; }
     const all = r.data.albums; box.innerHTML = head + (all.length ? `<p style="opacity:.65;font-size:12px;">${all.length} online, ${(all.reduce((n, x) => n + x.size, 0) / 1e6).toFixed(0)} MB</p>` : '<p style="opacity:.6;font-size:12px;">No albums online yet.</p>') + all.map(x => `<div style="border-top:1px solid #1d2d38;margin-top:8px;padding-top:8px;font-size:13px;"><b>${esc(x.title)}</b> ${esc(x.artist)}<div style="opacity:.65;font-size:11px;">${new Date(x.ts).toLocaleString()} · ${(x.size / 1e6).toFixed(1)} MB</div><a href="/a/${esc(x.id)}" target="_blank" rel="noopener" style="color:#3fd0ff;">Open</a> <button data-id="${esc(x.id)}" style="${G_B2}margin-left:8px;">Take down</button></div>`).join('');
-    box.querySelectorAll('button').forEach(b => b.onclick = async () => { if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Tap again to take it down for good'; return; } b.disabled = true; await apiCall('dev-share-stop', { u, p, id:b.dataset.id }, 20000); sharesAdmin(u, p); });
+    const list = document.createElement('div'); list.append(...box.childNodes); box.append(list); reportsAdmin(u, p, box);
+    list.querySelectorAll('button').forEach(b => b.onclick = async () => { if(b.dataset.sure !== '1'){ b.dataset.sure = '1'; b.textContent = 'Tap again to take it down for good'; return; } b.disabled = true; await apiCall('dev-share-stop', { u, p, id:b.dataset.id }, 20000); sharesAdmin(u, p); });
   }
 
   /* ---------- someone has opened a link: the square front, then the case ---------- */
@@ -137,7 +139,7 @@
     const m = info.meta, ref = k => `share:${info.id}:${info.ver}:${k}`, has = k => !!info.files[k], nth = (c, n) => Array.from({ length:n }, (_, i) => c + i).filter(has).map(ref);
     const a = { ...m, coverId:has('cover') ? ref('cover') : null, tracks:nth('t', 13), booklet:nth('b', 8), secretTracks:nth('s', 3).map((fileId, i) => ({ fileId, requiredPlays:m.secretPlays[i] || 1 })), videoId:has('video') ? ref('video') : null, shareId:info.id, copyCount:0, cleanPlays:0, fingerprints:[], scratches:0 };
     g.innerHTML = `<button type="button" class="lid" aria-label="Open ${esc(m.title)}"><span class="under"></span><img src="/a/${info.id}/cover.jpg?v=${info.ver}" alt="Front cover of ${esc(m.title)}"></button><b>${esc(m.title)}</b><small>${esc(m.artist)}</small><p>Tap the cover to open it</p>`;
-    const b = bar(); b.children[0].onclick = () => openPanel(a); g.appendChild(b);
+    const b = bar(); b.children[0].onclick = () => openPanel(a); g.appendChild(b); const rep = document.createElement('button'); rep.type = 'button'; rep.className = 'report'; rep.textContent = 'Report this album'; rep.onclick = () => reportAlbum(a); g.appendChild(rep);
     g.querySelector('.lid').onclick = e => {
       if(g.classList.contains('open')) return; g.classList.add('open'); playSnap();
       if(audioEl.paused){ // two silent seconds, cut off when the case opens: lets the song start later on an iPhone
