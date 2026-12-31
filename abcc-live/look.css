@@ -438,3 +438,10 @@ body:has(.bookModal.show,#wrapFilm,#historyPage,#musicVideoOverlay.show) :is(#me
 .reportPanel{position:fixed;inset:0;z-index:230;display:grid;place-items:center;padding:14px;background:rgba(2,4,10,.9);overflow-y:auto}.reportPanel label{display:grid;gap:6px;text-align:left;font-size:14.5px;color:var(--cream)}.reportPanel :is(textarea,input){width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #2f7fb8;background:#030a18;color:#e6f6ff;font:inherit;font-size:16px}
 body.light .songLink :is(label,.tick,#songNote,li){color:#4a3510}
 .noticePic{display:block;width:84px;height:84px;border-radius:20px;margin:0 auto 14px;box-shadow:0 0 18px rgba(40,150,255,.6)}
+/* the player: the middle of the CD is the only play button, and nothing shows that wouldn't do anything */
+.controls #playBtn{display:none}.player.empty :is(.controls,.lcd,.openRow){display:none}
+.player #shelfShortcutBtn{display:none}.player.empty #shelfShortcutBtn{display:block;order:4;border-radius:999px;padding:15px 30px;font-size:16.5px;font-weight:650;color:#2a1700;background:linear-gradient(180deg,#fff3c4,#ffd569 20%,#ffb92e 52%,#e6920f 88%,#ffc34a);box-shadow:0 0 0 1px #8a5208,0 6px 26px rgba(255,150,10,.38)}
+#playHint{width:150px;text-align:center;font-size:15px;line-height:1.35;color:#bfe7ff}body.light #playHint{color:#0a4676}
+@media (max-height:780px){.player .controls{margin:0}.player .controls button{width:50px;height:50px}.player .openRow{min-height:0}.player .openRow .btn{padding:8px 24px}.player .lcd{font-size:28px}}
+.player>.cloth{bottom:158px}.player.empty .cloth{display:none}
+.player:not(.empty) .discWrap{--d:max(54px,min(33vw,14.6vh,170px,calc((100dvh - 396px) / 3.3)))}
