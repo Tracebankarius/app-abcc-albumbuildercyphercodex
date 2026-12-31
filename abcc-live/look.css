@@ -428,3 +428,12 @@ body:has(#navRoot.open) main:not(:has(#view-player:not([style*="none"]))){-webki
 body.light :is(.contestKicker,.markCard.small,.cbox span,.lcd,.manifestoTitle){color:#0a4676;-webkit-text-stroke:0;text-shadow:none}
 body.light #introOverlay .brandmark::after{color:#8a5600}body.light #introOverlay .subbrand::after{color:#0a4676}
 body:has(.bookModal.show,#wrapFilm,#historyPage,#musicVideoOverlay.show) :is(#menuBtn,#navRoot){display:none!important}
+
+/* ---------- a song from a link, and reporting an album ---------- */
+.songLink{display:grid;gap:10px;margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,205,96,.25)}.songLink>label:first-child{font-size:15.5px;color:var(--gold-lt)}
+.songLink .tick{display:flex;align-items:center;gap:12px;min-height:44px;font-size:15.5px;color:var(--cream);cursor:pointer}.songLink .tick input{appearance:none;-webkit-appearance:none;flex:none;width:28px!important;height:28px;margin:0;padding:0;border:2px solid #ffcf5c!important;border-radius:8px!important;display:grid;place-items:center;cursor:pointer}
+.songLink .tick input:checked{background:#1c79cf!important}.songLink .tick input:checked::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+#songNote{margin:0;min-height:1.4em;font-size:14.5px!important;color:#9adcff}#songNote:empty{display:none}#songList{list-style:none;margin:0;padding:0;display:grid;gap:8px}#songList li{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--cream);font-size:15px}#songList span{min-width:0;overflow-wrap:anywhere}#songList small{color:#7fc8f2;white-space:nowrap}
+.report{border:0;background:none;color:#9fc6e0;font:inherit;font-size:14px;padding:12px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.reportPanel{position:fixed;inset:0;z-index:230;display:grid;place-items:center;padding:14px;background:rgba(2,4,10,.9);overflow-y:auto}.reportPanel label{display:grid;gap:6px;text-align:left;font-size:14.5px;color:var(--cream)}.reportPanel :is(textarea,input){width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid #2f7fb8;background:#030a18;color:#e6f6ff;font:inherit;font-size:16px}
+body.light .songLink :is(label,.tick,#songNote,li){color:#4a3510}
