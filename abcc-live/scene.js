@@ -187,7 +187,8 @@ function goal() {
   if (v && v.style.display !== 'none') { const r = wrap.getBoundingClientRect(); return at(r, r.width / 2, 1); }
   // behind the reading screens the shape bows out as soon as the page is scrolled, so nothing slides across it
   const shape = forms[(document.querySelector('.navbtn.active') || {}).dataset?.view];
-  return { x: 0, y: -H * .02 * wpp, s: Math.min(W, 560) * .5 / (shape ? 2.13 : 2.94) * wpp, dim: .56 * Math.max(.12, 1 - page.scrollTop / 140) };
+  const r = page.getBoundingClientRect(), k = r.width / (page.offsetWidth || r.width || 1); // it moves over with the page when the menu opens
+  return { x: (r.left + r.width / 2 - W / 2) * wpp, y: -H * .02 * wpp, s: Math.min(W, 560) * .5 / (shape ? 2.13 : 2.94) * wpp * k * (k < 1 ? .9 : 1), dim: .56 * Math.max(.12, 1 - page.scrollTop / 140) };
 }
 let spin = .12, rot = 0, last = 0, t = 0;
 function frame(ms) {
