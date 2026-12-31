@@ -4,6 +4,7 @@ Files
   index.html, look.css, *.js                          the app (open index.html)
   netlify.toml, package.json                          Netlify settings and the one dependency
   netlify/functions/api.mjs                           the online service (answers /api/*)
+  netlify/functions/icon.mjs                          draws the home screen icon
   lib/core.mjs                                        its logic: payments, licences, mint numbers, copy counts
 
 Needs, on the Netlify site, as environment variables (never in the page):
