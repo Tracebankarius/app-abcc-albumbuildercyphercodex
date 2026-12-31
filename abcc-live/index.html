@@ -8,12 +8,16 @@
 <meta http-equiv="Expires" content="0">
 <title>~∆lbumβuildɛr€yphɛr€○dɛx~</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<link rel="icon" href="assets/img/art01.jpg">
+<link rel="icon" href="/icons/192.png">
+<link rel="apple-touch-icon" href="/icons/180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="ABCC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@600;800&family=Saira:wdth,wght@75..125,300..700&family=Noto+Sans+Runic&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="look.css">
 <meta name="theme-color" content="#03060f">
+<meta name="color-scheme" content="dark">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -37,15 +41,16 @@
     <div class="introBtns">
       <button class="btn" id="btnSignIn">Sign In</button>
       <button class="btn ghost" id="btnGuest">Continue as Guest</button>
+      <div class="homeRow" hidden><button type="button" class="homeIcon">Add to home screen</button></div>
     </div>
-    <div class="buildTag">BUILD 29 DEC 20:30</div>
+    <div class="buildTag">BUILD 31 DEC 20:10</div>
   </div>
 </div>
 
 
 <div class="app" id="app" style="display:none;">
   <header>
-    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 29 DEC 20:30</div></div>
+    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 31 DEC 20:10</div></div>
     <button type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="navRoot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
     <nav id="navRoot" class="navRoot" aria-label="Main">
       <button class="branchBtn" data-branch="listen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 5.6a6.4 6.4 0 0 1 6.4 6.4"/></svg>Listen</button>
@@ -289,6 +294,7 @@
             <label class="h">Appearance</label>
             <div class="srow"><span>Dark mode</span><div class="toggle on" id="tgDark"><div class="knob"></div></div></div>
             <div class="srow"><span>Reduce motion</span><div class="toggle" id="tgMotion"><div class="knob"></div></div></div>
+            <div class="srow"><span>ABCC on your home screen</span><button type="button" class="mini homeIcon">Add icon</button></div>
           </div>
           <div class="sgroup">
             <label class="h">Tower</label>
@@ -479,6 +485,7 @@
 <script src="history.js"></script>
 <script src="clock.js"></script>
 <script src="nav.js"></script>
+<script src="icon.js"></script>
 <script src="disc.js"></script>
 <script src="cdcare.js"></script>
 <script src="tower.js"></script>
