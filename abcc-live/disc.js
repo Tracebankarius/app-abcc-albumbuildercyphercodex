@@ -35,7 +35,9 @@
   playBtn.onclick = toggle; hub.onclick = toggle;
 
   function show(){
+    document.querySelector('.player').classList.toggle('empty', !currentAlbum); // no arrows or timer until there's a CD in
     const on = spinning(); hub.classList.toggle('on', on); hub.setAttribute('aria-label', on ? 'Pause' : 'Play');
+    el('playHint').textContent = loading ? 'Loading…' : on ? 'Press the middle of the CD to pause' : 'Press the middle of the CD to play';
     say.textContent = loading ? 'Loading the song…' : problem || (on ? 'Playing. Press the middle to pause' : 'Press the middle of the CD to play');
   }
   window.discSay = show;
