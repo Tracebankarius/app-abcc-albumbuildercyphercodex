@@ -43,14 +43,14 @@
       <button class="btn ghost" id="btnGuest">Continue as Guest</button>
       <div class="homeRow" hidden><button type="button" class="homeIcon">Add to home screen</button></div>
     </div>
-    <div class="buildTag">BUILD 31 DEC 21:40</div>
+    <div class="buildTag">BUILD 31 DEC 21:55</div>
   </div>
 </div>
 
 
 <div class="app" id="app" style="display:none;">
   <header>
-    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 31 DEC 21:40</div></div>
+    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 31 DEC 21:55</div></div>
     <button type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="navRoot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
     <nav id="navRoot" class="navRoot" aria-label="Main">
       <button class="branchBtn" data-branch="listen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 5.6a6.4 6.4 0 0 1 6.4 6.4"/></svg>Listen</button>
@@ -74,7 +74,7 @@
 
   <main>
     <section id="view-player" class="view">
-      <div class="player">
+      <div class="player empty">
         <div class="artistBadge" id="artistBadge" style="display:none;"></div>
         <div id="missingBanner" class="missingBanner" style="display:none;"></div>
         <div id="foundBanner" class="foundBanner" style="display:none;"></div>
@@ -85,13 +85,13 @@
         <div class="lcd" id="lcd">00:00</div>
         <div class="controls">
           <button id="prevBtn"><svg viewBox="0 0 24 24" width="24" fill="currentColor" aria-label="Previous"><path d="M6 5h2.400v14H6zM19 5v14L9 12z"/></svg></button>
-          <button id="playBtn">▶</button>
+          <button id="playBtn" hidden>▶</button><span id="playHint"></span>
           <button id="nextBtn"><svg viewBox="0 0 24 24" width="24" fill="currentColor" aria-label="Next"><path d="M15.600 5H18v14h-2.400zM5 5l10 7-10 7z"/></svg></button>
         </div>
-        <div id="nowPlaying" style="opacity:.75;font-size:13px;">Nothing loaded — visit the Tower</div>
+        <div id="nowPlaying" style="opacity:.75;font-size:13px;">Pick a CD from your Tower to play it</div>
         <div class="openRow"><button class="btn ghost" id="openBookBtn">Open the Book</button></div>
-        <button class="shelfShortcut" id="shelfShortcutBtn" hidden>
-          <span class="shelfIc" aria-hidden="true"></span> CD Tower
+        <button class="shelfShortcut" id="shelfShortcutBtn">
+          <span class="shelfIc" aria-hidden="true"></span> Go to the Tower
         </button>
       </div>
     </section>
