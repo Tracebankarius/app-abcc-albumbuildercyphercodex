@@ -1,7 +1,7 @@
 // ABCC number + payment service: one Netlify Function that answers everything under /api/*.
 // Secrets come from Netlify environment variables, never from the page:
-//   STRIPE_SECRET_KEY      (sk_test_... first, sk_live_... later)
-//   STRIPE_WEBHOOK_SECRET  (whsec_..., optional backup, from the Stripe webhook endpoint)
+//   STRIPE_SECRET_KEY
+//   STRIPE_WEBHOOK_SECRET  (optional backup, from the Stripe webhook endpoint)
 import { makeApi, netlifyStore, realStripe } from '../../lib/core.mjs';
 import { withArtists } from '../../lib/artists.mjs';
 import { withMembers } from '../../lib/members.mjs';
@@ -10,9 +10,18 @@ import { withShares, netlifyMedia } from '../../lib/share.mjs';
 
 export const config = { path: '/api/*' };
 
+// When the key can't be found, says what is wrong with its name. Never shows a value.
+const whyMissing = () => {
+  const names = Object.keys(process.env);
+  if ('STRIPE_SECRET_KEY' in process.env) return 'the name is right but the value is empty';
+  if (names.some(n => /^(sk|rk|pk)_/i.test(n))) return 'the key is in the name box';
+  const near = names.filter(n => /stri?p/i.test(n) && n !== 'STRIPE_WEBHOOK_SECRET');
+  return near.length ? 'name is spelt ' + near.map(n => JSON.stringify(n.slice(0, 40))).join(', ') : 'no setting with a similar name reaches the site';
+};
+
 export default async (req, context) => {
-  const secret = process.env.STRIPE_SECRET_KEY;
-  const missing = async () => { throw new Error('Stripe key not set'); };
+  const secret = (process.env.STRIPE_SECRET_KEY || '').trim();
+  const missing = async () => { throw new Error('Stripe key not set: ' + whyMissing()); };
   const parts = {
     store: await netlifyStore(),
     stripe: secret ? realStripe(secret) : { createSession: missing, getSession: missing },
