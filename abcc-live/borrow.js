@@ -30,7 +30,7 @@
   function lend(a, slot){
     const all = getAlbums(); all[slot] = null; saveAlbums(all);
     audioEl.pause(); currentAlbum = null; currentAlbumSlot = -1;
-    el('bookModal').classList.remove('show'); el('nowPlaying').textContent = 'Nothing loaded — visit the Tower'; el('lcd').textContent = '00:00';
+    el('bookModal').classList.remove('show'); el('nowPlaying').textContent = 'Pick a CD from your Tower to play it'; el('lcd').textContent = '00:00';
     ['playerActions', 'plaque', 'playerCoverPanel', 'artistBadge', 'foundBanner', 'missingBanner'].forEach(id => { el(id).style.display = 'none'; });
     el('openBookBtn').style.visibility = 'hidden'; el('openBookBtn').parentElement.nextElementSibling.style.visibility = 'hidden';
     renderDiscMarks(); buildShelf(); window.discSay && discSay();
