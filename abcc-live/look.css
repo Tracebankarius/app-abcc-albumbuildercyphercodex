@@ -420,3 +420,11 @@ main:has(#view-player:not([style*="none"])){-webkit-mask-image:none;mask-image:n
 .emptyImgWrap{width:min(74vw,300px);aspect-ratio:1;background:none;box-shadow:none;border-radius:0;overflow:visible}
 .emptyImgWrap img{inset:0!important;margin:auto;width:auto!important;height:auto!important;max-width:100%;max-height:100%;border-radius:16px;box-shadow:0 0 0 1.5px #ffcf5c,0 16px 50px rgba(0,0,0,.6)}
 body:has(#navRoot.open) main:not(:has(#view-player:not([style*="none"]))){-webkit-mask-image:linear-gradient(transparent,#000 26px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(transparent,#000 26px,#000 calc(100% - 30px),transparent)}
+
+/* the blue lettering and the opening title are solid too, so no browser can turn them dark */
+:is(.subbrand,.contestKicker,.markCard.small,.cbox span,.lcd,.manifestoTitle){background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#eaf8ff;-webkit-text-stroke:.1em #1d8fe6;paint-order:stroke fill;stroke-linejoin:round;filter:none;text-shadow:0 0 10px rgba(40,160,255,.85)}
+#introOverlay .brandmark::after,#introOverlay .subbrand::after{background:none;color:#ffdc7d}
+#introOverlay .subbrand::after{color:#d8f2ff}
+body.light :is(.contestKicker,.markCard.small,.cbox span,.lcd,.manifestoTitle){color:#0a4676;-webkit-text-stroke:0;text-shadow:none}
+body.light #introOverlay .brandmark::after{color:#8a5600}body.light #introOverlay .subbrand::after{color:#0a4676}
+body:has(.bookModal.show,#wrapFilm,#historyPage,#musicVideoOverlay.show) :is(#menuBtn,#navRoot){display:none!important}
