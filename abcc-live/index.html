@@ -43,14 +43,14 @@
       <button class="btn ghost" id="btnGuest">Continue as Guest</button>
       <div class="homeRow" hidden><button type="button" class="homeIcon">Add to home screen</button></div>
     </div>
-    <div class="buildTag">BUILD 31 DEC 20:25</div>
+    <div class="buildTag">BUILD 31 DEC 20:50</div>
   </div>
 </div>
 
 
 <div class="app" id="app" style="display:none;">
   <header>
-    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 31 DEC 20:25</div></div>
+    <div class="brandWrap"><div class="brandmark" id="brandTap">~∆B€€°~</div><div class="buildTag">BUILD 31 DEC 20:50</div></div>
     <button type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="navRoot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
     <nav id="navRoot" class="navRoot" aria-label="Main">
       <button class="branchBtn" data-branch="listen"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 5.6a6.4 6.4 0 0 1 6.4 6.4"/></svg>Listen</button>
@@ -245,6 +245,14 @@
         <div class="forgeSection">
           <div class="forgeSectionTitle">Tracks <span class="forgeSectionHint" id="trackHint"></span></div>
           <input type="file" id="trackFile" accept="audio/*" multiple>
+          <div class="songLink">
+            <label for="songUrl">Or bring in a song from a link</label>
+            <input type="text" id="songUrl" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Paste the link to the song file">
+            <label class="tick"><input type="checkbox" id="songAllowed"><span>I'm allowed to download this song</span></label>
+            <button type="button" class="btn ghost" id="songGet">Get the song</button>
+            <p id="songNote" role="status"></p>
+            <ul id="songList"></ul>
+          </div>
           <div id="lyricsFields"></div>
         </div>
 
@@ -491,6 +499,7 @@
 <script src="tower.js"></script>
 <script src="booklet.js"></script>
 <script src="extras.js"></script>
+<script src="songlink.js"></script>
 <script src="share.js"></script>
 <script src="borrow.js"></script>
 <script src="olddays.js"></script>
