@@ -16,13 +16,13 @@
   const again = resetFormat; resetFormat = window.resetFormat = () => { again(); songs.length = 0; picked = []; url.value = ''; ok.checked = false; note.textContent = ''; linked.innerHTML = ''; };
 
   async function fetchSong(link){
-    const parts = []; let type = 'audio/mpeg', name = 'Song.mp3', from = 0;
+    const parts = []; let type = 'audio/mpeg', name = 'Song.mp3', from = 0, pass;
     for(;;){
       let r = null;
-      for(let go = 1; go <= 3 && !r; go++){ r = await fetch('/api/song-link', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ url:link, allowed:true, from }) }).catch(() => null); if(r && r.status >= 502) r = null; if(!r) await new Promise(z => setTimeout(z, go * 900)); }
+      for(let go = 1; go <= 3 && !r; go++){ r = await fetch('/api/song-link', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ url:link, allowed:true, from, pass }) }).catch(() => null); if(r && r.status >= 502) r = null; if(!r) await new Promise(z => setTimeout(z, go * 900)); }
       if(!r) throw new Error('No connection just now. Try again in a moment.');
       if(!r.ok){ const e = await r.json().catch(() => null); throw new Error((e && e.error) || "That song couldn't be fetched."); }
-      if(!from){ type = r.headers.get('x-song-type') || type; name = decodeURIComponent(r.headers.get('x-song-name') || name); }
+      if(!from){ pass = r.headers.get('x-song-pass') || ''; type = r.headers.get('x-song-type') || type; name = decodeURIComponent(r.headers.get('x-song-name') || name); }
       const b = await r.arrayBuffer(), size = +r.headers.get('x-song-size'); parts.push(b); from += b.byteLength;
       if(r.headers.get('x-song-last') === '1') break;
       if(from >= 6e7) throw new Error('That song is over 60 MB, which is too big.');
