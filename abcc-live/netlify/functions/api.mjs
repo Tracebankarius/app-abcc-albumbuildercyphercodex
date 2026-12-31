@@ -7,6 +7,7 @@ import { withArtists } from '../../lib/artists.mjs';
 import { withMembers } from '../../lib/members.mjs';
 import { withContest } from '../../lib/contest.mjs';
 import { withShares, netlifyMedia } from '../../lib/share.mjs';
+import { withSongLinks } from '../../lib/songlink.mjs';
 
 export const config = { path: '/api/*' };
 
@@ -29,7 +30,7 @@ export default async (req, context) => {
     siteUrl: process.env.URL || '',
     media: await netlifyMedia(),
   };
-  const api = withShares(withContest(withMembers(withArtists(makeApi(parts), parts), parts), parts), parts);
+  const api = withSongLinks(withShares(withContest(withMembers(withArtists(makeApi(parts), parts), parts), parts), parts), parts);
   const clientIp = context?.ip || req.headers.get('x-nf-client-connection-ip') || '';
   return api.handle(req, clientIp);
 };
