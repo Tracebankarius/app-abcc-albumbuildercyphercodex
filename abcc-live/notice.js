@@ -22,7 +22,7 @@ window.SHARED_ID = document.querySelector('meta[name="shared-album"]')?.content;
     document.addEventListener('keydown', key, true); first.focus({ preventScroll:true });
   }
   window.alert = text => box(text, button => button('OK'));
-  window.askFirst = (text, yes) => new Promise(done => box(text, button => { const no = button('Cancel', true, () => done(false)); button(yes, false, () => done(true)); return no; }, () => done(false)));
+  window.askFirst = (text, yes, not = 'Cancel', pic) => new Promise(done => box(text, (button, b) => { if(pic){ const i = document.createElement('img'); i.src = pic; i.alt = ''; i.className = 'noticePic'; b.prepend(i); } const no = button(not, true, () => done(false)); button(yes, false, () => done(true)); return no; }, () => done(false)));
   window.askLogin = () => new Promise(done => box('Developer login', (button, b) => {
     const field = (label, type) => { const l = document.createElement('label'); l.textContent = label; const i = document.createElement('input'); i.type = type; i.autocomplete = 'off'; i.autocapitalize = 'none'; l.appendChild(i); b.appendChild(l); return i; };
     const u = field('User', 'text'), p = field('Password', 'password');
