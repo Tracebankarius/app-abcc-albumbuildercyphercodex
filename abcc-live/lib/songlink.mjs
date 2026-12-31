@@ -118,14 +118,18 @@ export function withSongLinks(core, { store }) {
       const link = tidyLink(str(d.url, 2000)), from = Math.floor(Number(d.from) || 0), mark = crypto.createHash('sha256').update(link.href).digest('hex').slice(0, 24);
       if (from < 0 || from % PIECE || from >= SONG_MAX) return json({ error: 'unexpected piece' }, 400);
       if (from === 0 && !(await allow(store, 'song:' + who, 40, HOUR))) return json({ error: 'That is a lot of songs at once. Try again in an hour.' }, 429);
-      // later pieces only for a link whose first piece was a song
-      if (from > 0 && !((await store.get('songs:' + who))?.value.list || []).some((x) => x.mark === mark && Date.now() - x.ts < HOUR)) return json({ error: 'Start that song again.' }, 409);
+      // Later pieces only for a link whose first piece was a song. The pass goes with the phone, because its address can change on mobile data.
+      const pem = (await store.get('signingKey'))?.value.privatePem || '', stamp = (ts) => ts + '.' + crypto.createHmac('sha256', 'song|' + pem).update(mark + '|' + ts).digest('hex');
+      if (from > 0) {
+        const pass = str(d.pass, 100), ts = Number(pass.split('.')[0]) || 0, want = stamp(ts);
+        if (!pem || pass.length !== want.length || !crypto.timingSafeEqual(Buffer.from(pass), Buffer.from(want)) || Date.now() - ts > HOUR) return json({ error: 'Start that song again.' }, 409);
+      }
       const got = await piece(link, from), head = { 'x-song-last': got.last ? '1' : '0', 'x-song-size': String(got.size || 0) };
       if (from === 0) {
         const kind = soundType(got.data, got.said);
         if (!kind) return json({ error: "That link doesn't lead to a song file. It needs to be a file like MP3, WAV, FLAC, M4A or OGG." }, 415);
         Object.assign(head, { 'x-song-type': kind[0], 'x-song-name': encodeURIComponent(got.name + '.' + kind[1]) });
-        if (!got.last) await update(store, 'songs:' + who, { list: [] }, (c) => ({ list: [...c.list.filter((x) => x.mark !== mark), { mark, ts: Date.now() }].slice(-20) }));
+        head['x-song-pass'] = stamp(Date.now());
       }
       return new Response(got.data, { headers: { ...head, 'content-type': 'application/octet-stream', 'x-content-type-options': 'nosniff', 'content-disposition': 'attachment', 'cache-control': 'no-store' } });
     } catch (e) {
