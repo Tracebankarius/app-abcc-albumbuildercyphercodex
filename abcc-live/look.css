@@ -385,3 +385,38 @@ body.upsideDown #bookDisc{filter:grayscale(1) brightness(.75);transform:scaleX(-
 #bp-cover h3,#bp-cover p{overflow-wrap:anywhere}
 .cdLife{font-size:15px;line-height:1.5}.cdLife p{margin:4px 0 10px}.cdLife ul{margin:0 0 10px;padding-left:20px}.cdLife li{margin:3px 0}.cdLife li::marker{color:#ffcf5c}
 .borrowOverlay{z-index:120}
+
+/* ---------- the menu never covers anything: the whole screen shrinks and slides right beside it ---------- */
+.app{transform-origin:100% 50%;transition:transform .3s cubic-bezier(.2,.85,.3,1)}
+body:has(#navRoot.open) .app{transform:scale(var(--beside,.78))}
+#navRoot{left:4px;width:76px;gap:14px}
+#navRoot .branchBtn{grid-template-columns:1fr;justify-items:center;min-height:58px;padding:2px 0;gap:3px;font-size:14.5px}
+body:has(#app[style*="none"]) :is(#menuBtn,#navRoot){display:none!important}
+@media (prefers-reduced-motion:reduce){.app{transition:none}}
+
+/* artwork is always a perfect square, the shape of a CD front */
+.coverPick{width:min(100%,320px);aspect-ratio:1;min-height:0;margin-inline:auto;text-align:center}
+
+.homeRow{display:grid;justify-items:center}
+.homeRow .homeIcon{border:0;background:none;color:#bfe7ff;font:inherit;font-size:15px;font-weight:600;padding:10px 16px;cursor:pointer;text-decoration:underline;text-decoration-color:rgba(90,190,255,.6);text-underline-offset:5px;text-shadow:0 0 10px rgba(40,150,255,.9)}
+body.light .homeRow .homeIcon{color:#0a4676;text-shadow:none}
+[hidden].homeRow,[hidden].srow{display:none}
+
+/* the site is already dark, so a phone browser's own dark mode must leave its colours alone */
+:root{color-scheme:dark}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark}}
+html:has(body.light){color-scheme:light}
+
+/* headings: solid bright letters with a gold edge, readable on any browser */
+:is(h1,h2,h3,.contestTitle,.markCard:not(.small),.view>label.h,.sheet>label.h,.syncPanel>label.h,.submitBox>label.h,.contestWrap>label.h,#forumRoomTitle){background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#fffaf0!important;-webkit-text-stroke:.13em #d98a10;paint-order:stroke fill;stroke-linejoin:round;letter-spacing:.02em;filter:none;text-shadow:0 0 10px rgba(255,165,30,.7)}
+.markCard:not(.small){letter-spacing:0!important;font-size:min(5.6vw,24px)!important;padding-inline:0!important}
+body.light :is(h1,h2,h3,.contestTitle,.markCard:not(.small),.view>label.h,.sheet>label.h,.syncPanel>label.h,.submitBox>label.h,.contestWrap>label.h,#forumRoomTitle){color:#6d4100!important;-webkit-text-stroke:0;text-shadow:none}
+
+/* writing fades out before it reaches the top bar instead of being sliced by it */
+main{-webkit-mask-image:linear-gradient(transparent,#000 26px);mask-image:linear-gradient(transparent,#000 26px);padding-top:26px}
+main:has(#view-player:not([style*="none"])){-webkit-mask-image:none;mask-image:none}
+
+/* the picture shown while a list is empty: the gold frame hugs the picture, no black bars */
+.emptyImgWrap{width:min(74vw,300px);aspect-ratio:1;background:none;box-shadow:none;border-radius:0;overflow:visible}
+.emptyImgWrap img{inset:0!important;margin:auto;width:auto!important;height:auto!important;max-width:100%;max-height:100%;border-radius:16px;box-shadow:0 0 0 1.5px #ffcf5c,0 16px 50px rgba(0,0,0,.6)}
+body:has(#navRoot.open) main:not(:has(#view-player:not([style*="none"]))){-webkit-mask-image:linear-gradient(transparent,#000 26px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(transparent,#000 26px,#000 calc(100% - 30px),transparent)}
