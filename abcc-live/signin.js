@@ -20,7 +20,7 @@
 
   const FORMS = {
     in:{ t:'Sign in', b:'Sign in', f:['user', 'pass'], to:'account-login', links:[['new', 'Create an account'], ['forgot', 'Forgot password']] },
-    new:{ t:'Create your account', b:'Create account', f:['name', 'email', 'pass', 'again'], to:'account-create', links:[['in', 'I have an account']] },
+    new:{ t:'Create your account', b:'Create account', f:['email', 'name', 'pass', 'again'], to:'account-create', links:[['in', 'I have an account'], ['forgot', 'Forgot password']] },
     forgot:{ t:'Forgot password', b:'Email me a link', f:['email'], to:'account-forgot', links:[['lost', 'Use my recovery code'], ['in', 'Back to sign in']] },
     lost:{ t:'Use your recovery code', b:'Set new password', f:['name', 'code', 'pass', 'again'], to:'account-recover', links:[['in', 'Back to sign in']] },
     reset:{ t:'Set a new password', b:'Save it', f:['pass', 'again'], to:'account-reset', links:[['forgot', 'Send me a new link']] },
@@ -53,7 +53,7 @@
       if(!later){ localStorage.setItem('spindle_account_token', r.data.token); localStorage.setItem('spindle_account_name', r.data.name); await adoptLicence(r.data.license); renderAccountPanel(); }
       const finish = () => { ov.remove(); if(done) done(); };
       if(!r.data.recovery){ if(r.data.problem) alert(r.data.problem); return finish(); }
-      ov.querySelector('form').innerHTML = `<h2>You're in, ${esc(r.data.name)}</h2>${later ? `<p>Your account and membership start at</p><p class="at">${starts}</p>` : ''}<p>Save this recovery code. It gets you back in if you ever lose both your password and your email.</p><p class="code">${esc(r.data.recovery)}</p>${r.data.problem ? `<p>${esc(r.data.problem)}</p>` : ''}
+      ov.querySelector('form').innerHTML = `<h2>You're in, ${esc(r.data.name)}</h2>${later ? `<p>Your account and membership start at</p><p class="at">${starts}</p>` : ''}${r.data.verify ? `<p>We've sent an email to ${esc(r.data.verify)}. Open it and tap the button to verify it's you.</p>` : ''}<p>Save this recovery code. It gets you back in if you ever lose both your password and your email.</p><p class="code">${esc(r.data.recovery)}</p>${r.data.problem ? `<p>${esc(r.data.problem)}</p>` : ''}
         <button type="button" class="btn ghost" id="siCopy">Copy the code</button><button type="button" class="btn" id="siDone">I've saved it</button>`;
       $('siDone').onclick = finish; $('siCopy').onclick = ev => navigator.clipboard.writeText(r.data.recovery).then(() => { ev.target.textContent = 'Copied'; }, () => { ev.target.textContent = 'Press and hold the code'; });
     };
@@ -66,7 +66,10 @@
   // the dashboard login gets the eye too
   const eyes = () => document.querySelectorAll('.noticeOverlay input[type=password]').forEach(i => { if(!i.closest('.eyeBox')){ i.style.paddingRight = '58px'; addEye(i); } });
   new MutationObserver(eyes).observe(document.body, { childList:true }); eyes();
-  // the link from the email
+  // the button in the verification email
+  const check = /^#verify=([0-9a-f]{64})$/.exec(location.hash);
+  if(check){ history.replaceState(null, '', '/'); $('promoOverlay')?.classList.remove('show'); apiCall('account-verify', { token:check[1] }, 15000).then(r => alert(r && r.ok ? `Your email is verified, ${r.data.name}. You're all set.` : (r && r.data && r.data.error) || 'Could not reach the service. Tap the link again in a moment.')); }
+  // the link from the forgotten password email
   const link = /^#reset=([0-9a-f]{64})$/.exec(location.hash);
   if(link){ history.replaceState(null, '', '/'); $('promoOverlay')?.classList.remove('show'); openSignIn('reset', enterApp, link[1]); }
 })();

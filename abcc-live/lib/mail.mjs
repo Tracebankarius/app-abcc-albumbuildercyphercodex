@@ -22,8 +22,8 @@ export function sameName(name, n) { // n = how many already have it
 // Sends through Resend once its key is in Netlify as RESEND_API_KEY.
 export function resendMailer(key, from) {
   if (!key) return null;
-  return async (to, subject, text) => {
-    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject, text }) });
+  return async (to, subject, text, html) => {
+    const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: JSON.stringify({ from, to: [to], subject, text, html }) });
     if (!r.ok) { console.error('mail not sent', r.status, (await r.text()).slice(0, 300)); throw new Error('mail'); }
   };
 }
@@ -36,6 +36,21 @@ export function withEmail(core, { store, mailer = null, siteUrl = '' }) {
   const pass = (req, ip, body) => core.handle(new Request(req.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), ip);
   const claim = (mail, key) => update(store, mailKey(mail), null, () => ({ key }));
 
+  // One tap in the email proves it's theirs. Goes out by itself at sign-up.
+  async function sendVerify(key, acct) {
+    const token = crypto.randomBytes(32).toString('hex'), link = `${siteUrl}/#verify=${token}`;
+    await store.put('verify:' + sha(token), { key, mail: acct.email }, { ifNew: true });
+    await mailer(acct.email, 'Tap to verify your email', `Welcome to Album Builder Cypher Codex.\n\nTap this link to verify your email:\n\n${link}\n\nIf this wasn't you, you can ignore it.\n`,
+      `<p>Welcome to Album Builder Cypher Codex.</p><p><a href="${link}" style="display:inline-block;padding:14px 28px;border-radius:999px;background:#ffc22e;color:#2a1700;font-weight:bold;text-decoration:none">Verify my email</a></p><p>If this wasn't you, you can ignore it.</p>`);
+  }
+  async function verify(d) {
+    const rec = /^[0-9a-f]{64}$/.test(d.token) ? (await store.get('verify:' + sha(d.token)))?.value : null;
+    const acct = rec && (await store.get(rec.key))?.value;
+    if (!acct || acct.email !== rec.mail) return json({ error: "That link isn't right. Sign in and a new one is sent." }, 400);
+    await update(store, rec.key, null, (a) => ({ ...a, unverified: false, verifiedAt: a.verifiedAt || Date.now() }));
+    return json({ ok: true, name: acct.name });
+  }
+
   async function create(req, ip, d, route) {
     const mail = cleanMail(d.email);
     if (!mail) return json({ error: "That email address doesn't look right.", field: 'email' }, 400);
@@ -46,7 +61,7 @@ export function withEmail(core, { store, mailer = null, siteUrl = '' }) {
     for (;; n++) {
       if (n >= 300) return json({ error: 'That username has been picked 300 times. Try another.', field: 'name' }, 409);
       const name = sameName(asked, n), k = acctKey(name);
-      if (n && name.length > 40) return json({ error: 'That username is taken. Try a shorter one.', field: 'name' }, 409);
+      if (n && name.length > 40) return json({ error: 'That one needs to be a little shorter.', field: 'name' }, 409);
       if (k === held || await store.get(k)) continue;
       res = await pass(req, ip, { ...d, name, password: cleanPass(d.password) });
       if (res.status !== 409) break; // someone else took it in the same instant: on to the next
@@ -54,16 +69,21 @@ export function withEmail(core, { store, mailer = null, siteUrl = '' }) {
     if (!res.ok) return res;
     const out = await res.json(), key = acctKey(out.name);
     if (!first) await update(store, tally, { n: 0 }, (c) => ({ n: Math.max(c.n, n + 1) }));
-    if (n) out.problem = [`${asked} was already taken, so your username is ${out.name}. Sign in with that or your email.`, out.problem].filter(Boolean).join(' ');
+    if (n) out.problem = [`There's more than one ${asked} here, so you're ${out.name}. Sign in with that or your email.`, out.problem].filter(Boolean).join(' ');
     if (route === 'first-signup') await update(store, 'first:signup', null, (s) => ({ ...s, acct: { ...s.acct, email: mail } }));
-    else await update(store, key, null, (a) => ({ ...a, email: mail }));
+    else await update(store, key, null, (a) => ({ ...a, email: mail, unverified: !!mailer }));
     await claim(mail, key);
+    if (mailer && !first) { out.verify = mail; await sendVerify(key, { email: mail }).catch(() => {}); } // signing in sends another if this one fails
     return json(out);
   }
   async function login(req, ip, d) {
     const mail = cleanMail(d.name), name = mail ? (await ownerOf(mail))?.acct.name || d.name : d.name;
     const first = await pass(req, ip, { ...d, name, password: cleanPass(d.password) });
-    return first.status === 401 && cleanPass(d.password) !== String(d.password || '') ? pass(req, ip, { ...d, name }) : first;
+    const res = first.status === 401 && cleanPass(d.password) !== String(d.password || '') ? await pass(req, ip, { ...d, name }) : first;
+    const key = acctKey(name), acct = res.ok && mailer ? (await store.get(key))?.value : null;
+    if (!acct || !acct.unverified) return res;
+    if (await allow(store, 'verify:' + key, 4, HOUR)) await sendVerify(key, acct).catch(() => {});
+    return json({ error: `Verify your email first. We've sent a link to ${acct.email}: open it, tap the button, then sign in.` }, 403);
   }
   async function forgot(d, ip) {
     const mail = cleanMail(d.email);
@@ -89,7 +109,7 @@ export function withEmail(core, { store, mailer = null, siteUrl = '' }) {
     if (!rec || Date.now() - rec.ts > HOUR) return old;
     const salt = crypto.randomBytes(16).toString('hex'), hash = (await scrypt(password, salt, 32)).toString('hex');
     let used = false;
-    const acct = await update(store, rec.key, null, (a) => { used = a.ver !== rec.ver; return used ? a : { ...a, salt, hash, ver: a.ver + 1 }; });
+    const acct = await update(store, rec.key, null, (a) => { used = a.ver !== rec.ver; return used ? a : { ...a, salt, hash, ver: a.ver + 1, unverified: false }; });
     if (used) return old;
     const token = crypto.randomBytes(32).toString('hex');
     await store.put('sess:' + sha(token), { key: rec.key, ver: acct.ver, ts: Date.now() }, { ifNew: true });
@@ -98,13 +118,14 @@ export function withEmail(core, { store, mailer = null, siteUrl = '' }) {
 
   async function handle(req, ip) {
     const route = routeOf(req);
-    if (req.method !== 'POST' || !['account-create', 'first-signup', 'account-login', 'account-recover', 'account-forgot', 'account-reset'].includes(route)) return core.handle(req, ip);
+    if (req.method !== 'POST' || !['account-create', 'first-signup', 'account-login', 'account-recover', 'account-forgot', 'account-reset', 'account-verify'].includes(route)) return core.handle(req, ip);
     try {
       const d = await req.json();
       if (route === 'account-forgot' || route === 'account-reset') {
         const open = await core.handle(new Request(new URL('/api/status', req.url)), ip); if (!open.ok) return open; // locked out
         return route === 'account-forgot' ? await forgot(d, ip) : await reset(d, ip);
       }
+      if (route === 'account-verify') return await verify(d);
       if (route === 'account-recover') return pass(req, ip, { ...d, password: cleanPass(d.password) });
       return route === 'account-login' ? await login(req, ip, d) : await create(req, ip, d, route);
     } catch (e) { return json({ error: 'Something went wrong. Try again in a moment.' }, 500); }
