@@ -22,3 +22,9 @@ body.counting #introOverlay .brandmark{margin-top:26px}
 #navRoot #menuOut[hidden],#btnGuest[hidden]{display:none}#menuOut svg{width:30px;height:30px}
 #devMail label{display:block;margin-top:10px;color:#ffe29a}#devMail input{margin:4px 0}#devMail .note{min-height:22px;color:#9adcff}
 #devDashOverlay{padding-top:60px!important}
+/* the square cover the player begins with (front.js) */
+#playerFront{position:absolute;left:50%;top:50%;width:var(--front);aspect-ratio:1;transform:translate(-50%,-50%);z-index:6;border:0;padding:0;border-radius:4px;background:#050b1c center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,205,96,.8),0 0 34px rgba(0,150,255,.45);cursor:pointer}#playerFront[hidden]{display:none}
+.player.unopened{--front:min(100vw,calc(100dvh - 330px),620px)}.player.unopened .discWrap{margin:calc((var(--front) - var(--d)) / 2) 0!important}.player.unopened .discWrap::after{display:none}.player.unopened :is(.controls button,.lcd,.cloth,.openRow){display:none!important}.player.unopened .controls{display:flex}
+#scene{background:#03060f}body.light #scene{background:none}
+.player .openRow{flex:none}.player #nowPlaying{flex:none}.player:not(.empty):not(.unopened) #nowPlaying{max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player:not(.empty):not(.unopened) .discWrap{--d:max(54px,min(33vw,14.6vh,170px,calc((100dvh - 462px) / 3.3)))}.player.unopened #playHint{width:auto;white-space:nowrap}

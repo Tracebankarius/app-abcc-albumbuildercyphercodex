@@ -191,8 +191,9 @@ function goal() {
   return { x: (r.left + r.width / 2 - W / 2) * wpp, y: -H * .02 * wpp, s: Math.min(W, 560) * .5 / (shape ? 2.13 : 2.94) * wpp * k * (k < 1 ? .9 : 1), dim: .3 * Math.max(.2, 1 - page.scrollTop / 140) };
 }
 let spin = .12, rot = 0, last = 0, t = 0;
+let lost = false;
 function frame(ms) {
-  requestAnimationFrame(frame);
+  if (lost) return; requestAnimationFrame(frame);
   if (document.hidden) return;
   const dt = Math.min(.1, (ms - last) / 1000 || .016); last = ms; const quiet = calm(); if (!quiet) t += dt;
   const inBook = reading(), g = goal(), k = first || inBook ? 1 : 1 - Math.exp(-dt * 7), onPlayer = g.dim === 1 && intro.style.display === 'none';
@@ -218,4 +219,13 @@ function frame(ms) {
   slow = dt > .034 ? slow + 1 : Math.max(0, slow - .5); if (slow > 45 && dpr > 1.25) { dpr = Math.max(1.25, dpr - .5); slow = 0; size(); }
 }
 document.documentElement.classList.add('has-scene');
+// Phones sometimes take the 3D picture away, mostly after switching to another app. The browser then shows a white page
+// with a sad face. Instead: put in a clean canvas, fall back to the drawn CD, and build the whole scene again.
+canvas.addEventListener('webglcontextlost', () => {
+  lost = true; const fresh = document.createElement('canvas'); fresh.id = 'scene'; fresh.setAttribute('aria-hidden', 'true'); canvas.replaceWith(fresh);
+  document.documentElement.classList.remove('has-scene');
+  const n = window.sceneBuilds = (window.sceneBuilds || 0) + 1; if (n > 6) return;
+  const again = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', again); setTimeout(() => import('./scene.js?again=' + n).catch(() => {}), 400 * n); };
+  document.addEventListener('visibilitychange', again); again();
+});
 requestAnimationFrame(frame);

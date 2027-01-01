@@ -40,7 +40,7 @@
     el('playHint').textContent = loading ? 'Loading…' : on ? 'Press the middle of the CD to pause' : 'Press the middle of the CD to play';
     say.textContent = loading ? 'Loading the song…' : problem || (on ? 'Playing. Press the middle to pause' : 'Press the middle of the CD to play');
   }
-  window.discSay = show;
+  window.discSay = show; window.discWaiting = () => waiting;
   new MutationObserver(show).observe(disc, { attributes:true, attributeFilter:['class'] }); show();
 
   // the big CD on the player: its middle is a button too
