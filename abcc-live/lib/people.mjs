@@ -21,7 +21,7 @@ export function withPeople(core, { store }) {
     const keys = (await get('members:index'))?.keys || [];
     const all = await Promise.all(keys.map(async (key) => ({ key, a: await get(key) })));
     return json({ members: all.filter(({ a }) => a && !a.gone).map(({ key, a }) => { const l = read(a.license); return {
-      key, name: a.name, email: a.email || '', tier: l?.tier || '', number: l?.founderNo || null, joined: a.created || null, seen: a.seen || null, verified: a.email ? !a.unverified : false, mine: !!a.mine }; }).sort((x, y) => (y.joined || 0) - (x.joined || 0)) });
+      key, name: a.name, email: a.email || '', email2: a.email2 || '', tier: l?.tier || '', number: l?.founderNo || null, joined: a.created || null, seen: a.seen || null, verified: a.email ? !a.unverified : false, mine: !!a.mine }; }).sort((x, y) => (y.joined || 0) - (x.joined || 0)) });
   }
   async function change(d) {
     const key = str(d.key, 80), a = /^acct:[0-9a-f]{64}$/.test(key) && await get(key);

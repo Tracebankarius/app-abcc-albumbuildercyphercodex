@@ -18,3 +18,5 @@ body.counting #introOverlay .brandmark{margin-top:26px}
 #devMembers{background:rgba(8,10,20,.8);border:1px solid #2e4a5c;border-radius:12px;padding:14px;margin-bottom:14px;font-size:15px;line-height:1.45;color:#e6f6ff}#devMembers h3{margin:0 0 6px;font-size:18px;color:#3fd0ff}#devMembers p{margin:0;overflow-wrap:anywhere}
 #devMembers input{width:100%;box-sizing:border-box;min-height:46px;margin:10px 0;padding:10px;border-radius:10px;border:1px solid #2f7fb8;background:#030a18;color:#e6f6ff;font:inherit}#devMembers article{border-top:1px solid #1d3a50;padding:12px 0}#devMembers b{font-size:17px;color:#ffe29a;overflow-wrap:anywhere}
 #devMembers em{font-style:normal;font-size:13px;border:1px solid #ffcf5c;border-radius:99px;padding:1px 9px;color:#ffe29a}#devMembers article div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#devMembers .mini{min-height:40px}#devMembers .btn{width:100%;margin-top:8px}
+/* Sign out, at the bottom of the menu (device.js) */
+#navRoot #menuOut[hidden],#btnGuest[hidden]{display:none}#menuOut svg{width:30px;height:30px}
