@@ -56,13 +56,14 @@ const POST_LIMIT = 200; // keep each room's stored history bounded
 // themselves. Red's own words, verbatim.
 const APPEAL_PREFILL = "I was trying to do something I shouldn't have been doing to your website, and now my IP address is locked out. Here is why I think that should be undone, even though I don't deserve it.";
 
-// The same dev credential hash already used for the hidden Alt+Shift+D asset
-// dashboard in app2.js — reused here so Red (and only Red) can review appeals
-// and lift a lockout, without a second password to remember.
-const DEV_HASH = '16afa9744e64fcaf961230ac25eab5be9669bb0a25c69f9c598660bfff5d9989';
-async function checkDev(u, p) {
-  const h = crypto.createHash('sha256').update((u || '').trim().toUpperCase() + ':' + (p || '').trim().toUpperCase()).digest('hex');
-  return h === DEV_HASH;
+// The dashboard login. It's set by the owner himself (lib/owner.mjs) and only a salted scrypt
+// of it is kept, in the store, so nothing about it is in this public code.
+export const ownerPhrase = (u, p) => String(u || '').trim().toLowerCase() + '\n' + String(p || '').trim();
+async function checkDev(store, u, p) {
+  const rec = (await store.get('dev:login'))?.value;
+  if (!rec) return false;
+  const h = await new Promise((ok, no) => crypto.scrypt(ownerPhrase(u, p).slice(0, 400), rec.salt, 32, (e, k) => (e ? no(e) : ok(k))));
+  return crypto.timingSafeEqual(h, Buffer.from(rec.hash, 'hex'));
 }
 
 /* ---------- Access codes — Red mints these himself from the dev dashboard.
@@ -629,13 +630,13 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
       }
       if (req.method === 'POST' && route === 'dev-guardian-list') {
         const { u, p } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         const applications = (await getApps(store)).map(a => ({ id: a.id, ref: a.id + '.' + a.key, name: a.name, email: a.email, answers: a.answers, ts: a.ts, status: a.status }));
         return json({ applications, open: await openGuardianSeats(store) });
       }
       if (req.method === 'POST' && route === 'dev-guardian-decide') {
         const { u, p, id, accept } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         if (accept && await openGuardianSeats(store) <= 0) return json({ error: 'All 12 seats are taken or being held.' }, 409);
         const app = await changeApp(store, String(id || ''), (a) => (a.status === 'paid' ? null : { ...a, status: accept ? 'approved' : 'declined' }));
         if (!app) return json({ error: 'unknown application' }, 404);
@@ -674,31 +675,31 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
       // ----- Red-only dev routes: mint/list/toggle codes, read contacts + analytics -----
       if (req.method === 'POST' && route === 'dev-codes-mint') {
         const { u, p, kind, expiresAt, note } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         try { return json({ ok: true, code: await mintCode(store, { kind, expiresAt, note }) }); }
         catch (e) { return json({ error: String(e.message || e) }, 400); }
       }
       if (req.method === 'POST' && route === 'dev-codes-list') {
         const { u, p } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         return json({ codes: await listCodes(store) });
       }
       if (req.method === 'POST' && route === 'dev-codes-toggle') {
         const { u, p, code, active } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         const rec = await setCodeActive(store, code, active);
         if (!rec) return json({ error: 'unknown code' }, 404);
         return json({ ok: true, code: rec });
       }
       if (req.method === 'POST' && route === 'dev-contacts') {
         const { u, p } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         const rec = await store.get('contact:list');
         return json({ messages: rec ? rec.value.list.slice().reverse() : [] });
       }
       if (req.method === 'POST' && route === 'dev-analytics') {
         const { u, p } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         const rec = await store.get('analytics:log');
         return json(summarizeAnalytics(rec ? rec.value.list : []));
       }
@@ -717,13 +718,13 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
       // ----- Red-only: review appeals / lift a lockout (reuses the existing dev credential) -----
       if (req.method === 'POST' && route === 'dev-appeals') {
         const { u, p } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         const rec = await store.get('appeals');
         return json({ appeals: rec ? rec.value.list.slice().reverse() : [] });
       }
       if (req.method === 'POST' && route === 'dev-unblock') {
         const { u, p, ip } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         if (!ip) return json({ error: 'missing ip' }, 400);
         await unblockIP(store, ip);
         return json({ ok: true });
@@ -732,7 +733,7 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
       // feeds the dashboard's red pulsing-frame alert and its unblock buttons. -----
       if (req.method === 'POST' && route === 'dev-blocks') {
         const { u, p } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         const blocks = await listBlocks(store);
         return json({ blocks, activeCount: blocks.filter(b => b.active).length });
       }
@@ -740,7 +741,7 @@ export function makeApi({ store, stripe, webhookSecret, siteUrl }) {
       // without lifting the lockout itself; nothing is deleted. -----
       if (req.method === 'POST' && route === 'dev-blocks-ack') {
         const { u, p, ip } = await req.json();
-        if (!(await checkDev(u, p))) return json({ error: 'nope' }, 401);
+        if (!(await checkDev(store, u, p))) return json({ error: 'nope' }, 401);
         if (!ip) return json({ error: 'missing ip' }, 400);
         const rec = await acknowledgeBlock(store, ip);
         if (!rec) return json({ error: 'unknown ip' }, 404);
