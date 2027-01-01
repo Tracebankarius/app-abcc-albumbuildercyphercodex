@@ -3,7 +3,7 @@
 // comes across the first time it's asked for; accounts, albums, numbers and posts start empty.
 import crypto from 'node:crypto';
 import { netlifyStore, verifyToken } from './core.mjs';
-import { json, routeOf, asker } from './shared.mjs';
+import { json, routeOf, asker, update } from './shared.mjs';
 
 const CARRIED = /^(signingKey$|lic:|badge:|handle:|seats:|(founder|artist|guardian)Counter$|codes:index$|code:|codeused:|contact:list$|guardian:applications$|artist:applications$|artist:art:|blocked:|appeals$|analytics:log$)/;
 export function freshStart(now, before) {
@@ -26,23 +26,60 @@ export async function siteStore() {
   }, await netlifyStore());
 }
 
-// Number 1 is kept for the site owner (Founder number 1), stamped with the moment he chose:
-// 01:01:20.27 GMT on 01/01/2027. Everyone else starts from number 2.
-export const FIRST_STAMP = Date.UTC(2027, 0, 1, 1, 1, 20, 270);
-export function withFirst(core, { store }) {
+// Number 1 is kept for the site owner (Founder number 1) and pressed for real at the moment he chose:
+// 20:27:01.01 in Brisbane on 01/01/2027. He loads the album beforehand and it waits; netlify/functions/
+// moment-press.mjs watches the clock and presses it. The stamp is read off the clock as it's pressed, never
+// typed in, so if anything ran late it would say so. Until then nobody else is given a number, so this really is
+// the first; anything pressed earlier in the day gets its number, and its real time, straight afterwards.
+export const MOMENT = Date.UTC(2027, 0, 1, 10, 27, 1, 10);
+const isHash = (v) => /^[0-9a-f]{64}$/.test(v), seenKey = (w) => 'h:' + w.licId + ':' + w.albumHash;
+
+export async function pressFirst(store, moment = MOMENT) {
+  const sleep = (ms) => new Promise((z) => setTimeout(z, ms));
+  while (moment - Date.now() > 1500) await sleep(Math.min(20000, moment - Date.now() - 1400));
+  const w = (await store.get('first:waiting'))?.value, keys = await store.get('signingKey'), taken = await store.get('mint:1');
+  if (!keys) return null;
+  while (Date.now() < moment - 25) await sleep(5);
+  while (Date.now() < moment); // the last few hundredths are counted without a pause
+  const ts = Date.now();
+  await store.put('owner:joined', { ts }, { ifNew: true }); // the owner's membership starts at the same press
+  if (!w || taken) return null;
+  if (!(await store.put('mint:1', { ...w, ts }, { ifNew: true }))) return null;
+  await store.put('mintCounter', { n: 1, ts }, { ifNew: true });
+  return ts;
+}
+function receiptFor(keys, rec) {
+  const body = Buffer.from(JSON.stringify({ v: 1, kind: 'receipt', ts: rec.ts, mint: 1, albumHash: rec.albumHash, first100: true, founder: true, founderNo: 1 }));
+  return body.toString('base64url') + '.' + crypto.sign('sha256', body, { key: crypto.createPrivateKey(keys.value.privatePem), dsaEncoding: 'ieee-p1363' }).toString('base64url');
+}
+export function withFirst(core, { store, moment = MOMENT }) {
   async function handle(req, ip) {
-    if (req.method !== 'POST' || routeOf(req) !== 'mint') return core.handle(req, ip);
-    const d = await req.clone().json().catch(() => ({})), keys = await store.get('signingKey');
+    const route = routeOf(req);
+    if (req.method === 'GET' && route === 'first') {
+      const done = (await store.get('mint:1'))?.value;
+      return json({ at: moment, now: Date.now(), loaded: !!(await store.get('first:waiting')), pressedAt: done ? done.ts : null, joinedAt: (await store.get('owner:joined'))?.value.ts || null });
+    }
+    if (req.method !== 'POST' || route !== 'mint') return core.handle(req, ip);
+    const d = await req.clone().json().catch(() => ({})), keys = await store.get('signingKey'), { albumHash } = d;
     const lic = keys && d.license ? verifyToken(keys.value.publicJwk, d.license) : null;
     if (!lic || lic.kind !== 'license') return core.handle(req, ip);
-    await store.put('mintCounter', { n: 1, ts: FIRST_STAMP }, { ifNew: true });
-    const { albumHash } = d, seen = 'h:' + lic.id + ':' + albumHash;
-    if (lic.founderNo !== 1 || !/^[0-9a-f]{64}$/.test(albumHash) || await store.get(seen)) return core.handle(req, ip);
+    const pass = async () => { if (Date.now() < moment) return json({ hold: true, at: moment }, 425); await store.put('mintCounter', { n: 1, ts: 0 }, { ifNew: true }); return core.handle(req, ip); };
+    if (lic.founderNo !== 1 || !isHash(albumHash) || await store.get(seenKey({ licId: lic.id, albumHash }))) return pass();
     const open = await asker(core, req, ip)('status', 'GET'); if (!open.ok) return open; // locked out
-    if (!(await store.put('mint:1', { licId: lic.id, albumHash, ts: FIRST_STAMP }, { ifNew: true })) && (await store.get('mint:1')).value.albumHash !== albumHash) return core.handle(req, ip);
-    const body = Buffer.from(JSON.stringify({ v: 1, kind: 'receipt', ts: FIRST_STAMP, mint: 1, albumHash, first100: true, founder: true, founderNo: 1 }));
-    const receipt = body.toString('base64url') + '.' + crypto.sign('sha256', body, { key: crypto.createPrivateKey(keys.value.privatePem), dsaEncoding: 'ieee-p1363' }).toString('base64url');
-    await store.put(seen, { receipt, mint: 1 }, { ifNew: true });
+    const me = { licId: lic.id, albumHash };
+    let first = (await store.get('mint:1'))?.value, waiting = (await store.get('first:waiting'))?.value;
+    if (!first) {
+      // the latest album he loads is the one that waits; one that was only asking after itself never takes the place
+      if (Date.now() < moment && !d.check) waiting = await update(store, 'first:waiting', null, () => me);
+      if (waiting && waiting.albumHash !== albumHash) return pass();
+      if (Date.now() < moment) return waiting ? json({ waiting: true, at: moment, now: Date.now() }, 425) : pass();
+      await store.put('mint:1', { ...me, ts: Date.now() }, { ifNew: true }); // after the moment: the time it really is
+      first = (await store.get('mint:1')).value;
+    }
+    if (first.albumHash !== albumHash) return pass();
+    await store.put('mintCounter', { n: 1, ts: first.ts }, { ifNew: true });
+    const receipt = receiptFor(keys, first);
+    await store.put(seenKey(me), { receipt, mint: 1 }, { ifNew: true });
     return json({ receipt });
   }
   return { handle };
