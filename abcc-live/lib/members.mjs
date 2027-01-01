@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { verifyToken } from './core.mjs';
-import { json, str, routeOf, update, asker, allow } from './shared.mjs';
+import { json, str, routeOf, update, asker, allow, goodName, NAME_HINT } from './shared.mjs';
 
 const scrypt = promisify(crypto.scrypt);
 const RANK = { lifetime: 1, founder: 2, artist: 3, guardian: 4 };
@@ -53,7 +53,7 @@ export function withMembers(core, { store }) {
 
   async function create(d, ip) {
     const name = str(d.name, 40).replace(/\s+/g, ' '), password = String(d.password || '');
-    if (!/^[\p{L}\p{N}][\p{L}\p{N} _.'-]{1,39}$/u.test(name)) return json({ error: 'Pick a name of 2 to 40 letters or numbers.' }, 400);
+    if (!goodName(name)) return json({ error: NAME_HINT }, 400);
     if (password.length < 8 || password.length > 200) return json({ error: 'Use at least 8 characters for the password.' }, 400);
     if (!(await allow(store, 'new:' + ip, 10, QUARTER))) return json({ error: 'Too many new accounts from here. Try again in 15 minutes.' }, 429);
     const key = acctKey(name), salt = crypto.randomBytes(16).toString('hex');
