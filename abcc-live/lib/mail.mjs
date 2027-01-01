@@ -54,6 +54,9 @@ export function withEmail(core, { store, mailer = null, siteUrl = '' }) {
   async function create(req, ip, d, route) {
     const mail = cleanMail(d.email);
     if (!mail) return json({ error: "That email address doesn't look right.", field: 'email' }, 400);
+    const spare = cleanMail(d.email2); // optional: a second email, or someone they trust
+    if (str(d.email2, 200) && !spare) return json({ error: "The recovery email doesn't look right. Fix it, or leave it empty.", field: 'email2' }, 400);
+    if (spare === mail) return json({ error: 'Make the recovery email a different one, or leave it empty.', field: 'email2' }, 400);
     if (await ownerOf(mail)) return json({ error: 'That email already has an account. Sign in, or use Forgot password.', field: 'email' }, 409);
     const asked = str(d.name, 40).replace(/\s+/g, ' '), first = route === 'first-signup', tally = 'names:' + sha(asked.toLowerCase());
     const held = first ? null : (await store.get('first:signup'))?.value.key; // the owner's name is his while it waits
@@ -70,8 +73,8 @@ export function withEmail(core, { store, mailer = null, siteUrl = '' }) {
     const out = await res.json(), key = acctKey(out.name);
     if (!first) await update(store, tally, { n: 0 }, (c) => ({ n: Math.max(c.n, n + 1) }));
     if (n) out.problem = [`There's more than one ${asked} here, so you're ${out.name}. Sign in with that or your email.`, out.problem].filter(Boolean).join(' ');
-    if (route === 'first-signup') await update(store, 'first:signup', null, (s) => ({ ...s, acct: { ...s.acct, email: mail } }));
-    else await update(store, key, null, (a) => ({ ...a, email: mail, unverified: !!mailer }));
+    if (route === 'first-signup') await update(store, 'first:signup', null, (s) => ({ ...s, acct: { ...s.acct, email: mail, email2: spare } }));
+    else await update(store, key, null, (a) => ({ ...a, email: mail, email2: spare, unverified: !!mailer }));
     await claim(mail, key);
     if (mailer && !first) { out.verify = mail; await sendVerify(key, { email: mail }).catch(() => {}); } // signing in sends another if this one fails
     return json(out);
@@ -90,12 +93,13 @@ export function withEmail(core, { store, mailer = null, siteUrl = '' }) {
     if (!mail) return json({ error: "That email address doesn't look right." }, 400);
     if (!mailer) return json({ error: "Email links aren't switched on yet. Use your recovery code instead." }, 503);
     if (!(await allow(store, 'forgot:' + sha(mail), 4, HOUR)) || !(await allow(store, 'forgotip:' + ip, 15, HOUR))) return json({ error: 'Too many tries. Wait an hour and try again.' }, 429);
-    const who = await ownerOf(mail);
-    if (who) {
+    const who = await ownerOf(mail), to = d.spare ? who?.acct.email2 : mail;
+    if (who && to) {
       const token = crypto.randomBytes(32).toString('hex');
       await store.put('reset:' + sha(token), { key: who.key, ver: who.acct.ver, ts: Date.now() }, { ifNew: true });
       try {
-        await mailer(mail, 'Set a new password', `Hello ${who.acct.name},\n\nOpen this link to set a new password for Album Builder Cypher Codex:\n\n${siteUrl}/#reset=${token}\n\nIt works once, for one hour. If you didn't ask for it, you can ignore this email and nothing changes.\n`);
+        const hello = d.spare ? `Hello,\n\n${who.acct.name} put you down as their recovery email at Album Builder Cypher Codex, and has asked for a new password. Please pass this link on to them, and only to them:` : `Hello ${who.acct.name},\n\nOpen this link to set a new password for Album Builder Cypher Codex:`;
+        await mailer(to, 'Set a new password', `${hello}\n\n${siteUrl}/#reset=${token}\n\nIt works once, for one hour. If nobody asked for it, you can ignore this email and nothing changes.\n`);
       } catch (e) { return json({ error: "The email couldn't be sent just now. Try again in a few minutes." }, 502); }
     }
     return json({ ok: true }); // the same answer either way, so nobody can find out who has an account
