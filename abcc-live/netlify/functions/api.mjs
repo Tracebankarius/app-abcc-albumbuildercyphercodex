@@ -2,12 +2,14 @@
 // Secrets come from Netlify environment variables, never from the page:
 //   STRIPE_SECRET_KEY
 //   STRIPE_WEBHOOK_SECRET  (optional backup, from the Stripe webhook endpoint)
+//   RESEND_API_KEY  (optional, sends the forgotten password emails)
 import { makeApi, realStripe } from '../../lib/core.mjs';
 import { siteStore, withFirst } from '../../lib/fresh.mjs';
 import { withArtists } from '../../lib/artists.mjs';
 import { withMembers } from '../../lib/members.mjs';
 import { withContest } from '../../lib/contest.mjs';
 import { withShares, netlifyMedia } from '../../lib/share.mjs';
+import { withEmail, resendMailer } from '../../lib/mail.mjs';
 import { withSongLinks } from '../../lib/songlink.mjs';
 
 export const config = { path: '/api/*' };
@@ -30,8 +32,9 @@ export default async (req, context) => {
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
     siteUrl: process.env.URL || '',
     media: await netlifyMedia(),
+    mailer: resendMailer((process.env.RESEND_API_KEY || '').trim(), process.env.MAIL_FROM || 'Album Builder Cypher Codex <hello@albumbuildercyphercodex.com>'),
   };
-  const api = withSongLinks(withShares(withContest(withMembers(withArtists(withFirst(makeApi(parts), parts), parts), parts), parts), parts), parts);
+  const api = withEmail(withSongLinks(withShares(withContest(withMembers(withArtists(withFirst(makeApi(parts), parts), parts), parts), parts), parts), parts), parts);
   const clientIp = context?.ip || req.headers.get('x-nf-client-connection-ip') || '';
   return api.handle(req, clientIp);
 };
