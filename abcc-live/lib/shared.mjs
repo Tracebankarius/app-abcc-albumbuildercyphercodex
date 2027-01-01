@@ -4,6 +4,12 @@ export const json = (obj, status = 200, headers = {}) =>
 export const str = (v, n) => String(v ?? '').trim().slice(0, n);
 export const routeOf = (req) => new URL(req.url).pathname.replace(/^\/api\//, '').replace(/\/$/, '');
 
+// A username can be anything you can see: letters, numbers, symbols, emoji, up to 40 long. What's left out is invisible
+// or text-flipping characters, which could pass one person off as another, and anything shaped like an email address.
+export const NAME_HINT = 'Pick a username of up to 40 characters. Letters, numbers, symbols and emojis are all fine. An email address is not.';
+export const goodName = (n) => n.length <= 40 && /[\p{L}\p{N}\p{P}\p{S}]/u.test(n)
+  && !/[\p{Cc}\p{Cs}\p{Co}\p{Zl}\p{Zp}\u00AD\u115F\u1160\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\u2800\u3164\uFEFF\uFFA0]/u.test(n) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n);
+
 // Read-modify-write on one record, retried if someone else wrote first.
 export async function update(store, key, fallback, fn) {
   for (let i = 0; i < 30; i++) {

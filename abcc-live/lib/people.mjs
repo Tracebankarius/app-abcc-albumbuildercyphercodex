@@ -1,7 +1,7 @@
 // The members list in the developer dashboard: who has joined, and renaming or deleting them.
 // Sits in front of everything that makes or opens an account. Names can only be changed from here.
 import crypto from 'node:crypto';
-import { json, str, routeOf, update, asker } from './shared.mjs';
+import { json, str, routeOf, update, asker, goodName, NAME_HINT } from './shared.mjs';
 
 const sha = (v) => crypto.createHash('sha256').update(v).digest('hex');
 const keyOf = (n) => 'acct:' + sha(n.toLowerCase()), HOUR = 60 * 60 * 1000;
@@ -30,7 +30,7 @@ export function withPeople(core, { store }) {
     if (d.action === 'delete') { await update(store, key, null, gone); return json({ ok: true }); }
     if (d.action !== 'rename') return json({ error: 'unknown' }, 400);
     const name = str(d.name, 40).replace(/\s+/g, ' '), to = keyOf(name);
-    if (!/^[\p{L}\p{N}][\p{L}\p{N} _.'-]{1,39}$/u.test(name)) return json({ error: 'Use 2 to 40 letters or numbers.' }, 400);
+    if (!goodName(name)) return json({ error: NAME_HINT }, 400);
     if (to === key) { await update(store, key, null, (x) => ({ ...x, name })); return json({ ok: true }); }
     if (!(await store.put(to, { ...a, name }, { ifNew: true }))) return json({ error: 'Someone has that exact name. Pick another.' }, 409);
     await note(to);
