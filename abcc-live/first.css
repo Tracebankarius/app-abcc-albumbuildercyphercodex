@@ -28,3 +28,16 @@ body.counting #introOverlay .brandmark{margin-top:26px}
 #scene{background:#03060f}body.light #scene{background:none}
 .player .openRow{flex:none}.player #nowPlaying{flex:none}.player:not(.empty):not(.unopened) #nowPlaying{max-width:92vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .player:not(.empty):not(.unopened) .discWrap{--d:max(54px,min(33vw,14.6vh,170px,calc((100dvh - 462px) / 3.3)))}.player.unopened #playHint{width:auto;white-space:nowrap}
+/* the Tower as a wheel, its artwork behind it, and the case on its own (tower.js) */
+.towerView{display:flex;flex-direction:column;gap:6px;margin:0}.towerArt{position:absolute;left:50%;width:100vw;max-width:620px;aspect-ratio:1;transform:translate(-50%,-50%);background:center/cover;opacity:0;transition:opacity .3s;pointer-events:none}.towerArt.on{opacity:1}.towerArt::after{content:"";position:absolute;inset:0;background:radial-gradient(closest-side,rgba(2,5,14,.1),rgba(2,5,14,.5))}
+.tower{flex:1;min-height:0;height:auto;margin:0 -12px;padding:0}.tower::before,.tower::after{display:none}.stack{inset:0 12%}.spine{transform-origin:50% 50%;will-change:transform}
+.spine:not(.full):not(.head){background:linear-gradient(180deg,rgba(60,100,170,.34),rgba(4,9,22,.66))}.spine.full{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(120,170,230,.16) 16%,#101c36 20%,#0a1429 84%,rgba(255,255,255,.14))}
+.spine.out,.spine.out.full,.spine.founder.out{box-shadow:0 10px 26px rgba(0,0,0,.85),0 0 30px rgba(255,170,30,.45)}.spine.out em{padding-right:12px}
+.pulled{position:relative;align-self:stretch;flex:none;min-height:112px;align-content:end;gap:2px}.pulled b{font-size:20px;line-height:1.2;text-shadow:0 0 12px #000,0 0 4px #000}.pulled small{text-shadow:0 0 8px #000}.pulled .btn{min-width:190px;padding:13px 26px;font-size:17px}
+.towerOrder{position:relative;order:-1;display:flex;justify-content:center;gap:16px}
+#caseFront{position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(circle at 50% 45%,#0b2450,#040a1a 58%,#01030a);animation:caseIn .5s both}@keyframes caseIn{from{opacity:0}}
+#caseFront canvas{position:absolute;inset:0;width:100%;height:100%}#caseFront>:not(canvas){position:relative}#caseFront .back{position:absolute;left:6px;top:max(6px,env(safe-area-inset-top));width:48px;height:48px;border:0;background:none;color:#ffe29a;font-size:36px;line-height:1;cursor:pointer}
+#caseFront .front{width:min(100vw,calc(100dvh - 330px),620px);aspect-ratio:1;border:0;padding:0;background:#050b1c center/cover;box-shadow:0 0 0 1px rgba(255,205,96,.85),0 0 50px rgba(0,140,255,.5);cursor:pointer}
+#caseFront .mark{font-size:min(15vw,66px);margin:0 0 4px;line-height:1.1}#caseFront .whole{font-size:min(7.3vw,42px);white-space:nowrap;margin:4px 0 0;line-height:1.2;letter-spacing:0}
+#caseFront small{font-size:14px;letter-spacing:3px;color:#ffe29a;text-shadow:0 0 10px rgba(255,170,30,.7)}#caseFront .pin{width:min(86vw,520px);height:4px;border:solid #e8b94a;border-width:1px 0;box-shadow:0 0 10px rgba(255,180,50,.5)}
+@media (prefers-reduced-motion:reduce){#caseFront{animation:none}}
