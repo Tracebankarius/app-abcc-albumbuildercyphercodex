@@ -818,13 +818,9 @@ async function openDevDashboard(u, p){
 async function tryDevLogin(){
   const login = await askLogin(); if(!login) return;
   const { u, p } = login;
-  sha256((u||'').trim().toUpperCase()+':'+(p||'').trim().toUpperCase()).then(hx=>{
-    if(hx==='16afa9744e64fcaf961230ac25eab5be9669bb0a25c69f9c598660bfff5d9989'){
-      openDevDashboard(u, p);
-    } else {
-      alert('Wrong login.');
-    }
-  });
+  const r = await devPost('dev-contacts', u, p); // the service decides, so nothing about the login is in the page
+  if(r && r.ok) openDevDashboard(u, p);
+  else alert(r && r.status===401 ? 'Wrong login.' : (r && r.data && r.data.error) || 'Could not reach the service. Try again in a moment.');
 }
 document.addEventListener('keydown', (e)=>{
   if(e.altKey && e.shiftKey && e.key.toUpperCase()==='D'){ tryDevLogin(); }
