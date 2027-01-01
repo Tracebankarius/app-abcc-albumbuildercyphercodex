@@ -448,3 +448,9 @@ body.light .songLink :is(label,.tick,#songNote,li){color:#4a3510}
 /* the clocks carry the date as well now, so they have the top line to themselves */
 #clocks{font-size:11px;white-space:nowrap}
 @media (max-width:640px){#app>header{padding-top:calc(max(12px,env(safe-area-inset-top)) + 36px)!important}}
+/* number 1, the moment it's pressed: nothing on the screen but the numbers */
+#boom{position:fixed;inset:0;z-index:10001;border:0;background:#000;display:grid;place-items:center;overflow:hidden;cursor:pointer}#boom>*{grid-area:1/1}
+#boom span{font-size:min(7.6vw,64px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap;color:#fff1bd;text-shadow:0 0 3px #ffe28a,0 0 16px #ffab10,0 0 44px rgba(255,150,0,.9);animation:boomIn .5s cubic-bezier(.1,1.4,.4,1) both}
+#boom i{width:20vmax;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff,#ffd25a 30%,rgba(40,150,255,.5) 55%,transparent 70%);animation:boomOut 1.3s ease-out both}
+@keyframes boomIn{from{transform:scale(2.4);opacity:0}}@keyframes boomOut{from{transform:scale(.1);opacity:1}to{transform:scale(8);opacity:0}}
+@media (prefers-reduced-motion:reduce){#boom span{animation:none}#boom i{display:none}}
