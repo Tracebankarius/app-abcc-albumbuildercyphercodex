@@ -11,6 +11,14 @@ const mailKey = (m) => 'mail:' + sha(m), acctKey = (n) => 'acct:' + sha(str(n, 4
 // Any characters, spaces included. A space at the very start or end is nearly always the keyboard's, so it's dropped both when it's set and when it's used.
 const cleanPass = (v) => String(v || '').trim();
 
+// The same username can be picked 300 times: Bob, Bob1st to Bob99th, Big HEAD Bob, Big HEAD Bob1st to 99th,
+// then FATHEAD BOB, FATHEAD BOB1ST to 99TH.
+const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+export function sameName(name, n) { // n = how many already have it
+  const tail = n % 100 ? nth(n % 100) : '';
+  return n < 100 ? name + tail : n < 200 ? 'Big HEAD ' + name + tail : ('FATHEAD ' + name + tail).toUpperCase();
+}
+
 // Sends through Resend once its key is in Netlify as RESEND_API_KEY.
 export function resendMailer(key, from) {
   if (!key) return null;
@@ -32,13 +40,25 @@ export function withEmail(core, { store, mailer = null, siteUrl = '' }) {
     const mail = cleanMail(d.email);
     if (!mail) return json({ error: "That email address doesn't look right.", field: 'email' }, 400);
     if (await ownerOf(mail)) return json({ error: 'That email already has an account. Sign in, or use Forgot password.', field: 'email' }, 409);
-    const res = await pass(req, ip, { ...d, password: cleanPass(d.password) });
+    const asked = str(d.name, 40).replace(/\s+/g, ' '), first = route === 'first-signup', tally = 'names:' + sha(asked.toLowerCase());
+    const held = first ? null : (await store.get('first:signup'))?.value.key; // the owner's name is his while it waits
+    let n = first ? 0 : (await store.get(tally))?.value.n || 0, res;
+    for (;; n++) {
+      if (n >= 300) return json({ error: 'That username has been picked 300 times. Try another.', field: 'name' }, 409);
+      const name = sameName(asked, n), k = acctKey(name);
+      if (n && name.length > 40) return json({ error: 'That username is taken. Try a shorter one.', field: 'name' }, 409);
+      if (k === held || await store.get(k)) continue;
+      res = await pass(req, ip, { ...d, name, password: cleanPass(d.password) });
+      if (res.status !== 409) break; // someone else took it in the same instant: on to the next
+    }
     if (!res.ok) return res;
-    const out = await res.clone().json(), key = acctKey(out.name);
+    const out = await res.json(), key = acctKey(out.name);
+    if (!first) await update(store, tally, { n: 0 }, (c) => ({ n: Math.max(c.n, n + 1) }));
+    if (n) out.problem = [`${asked} was already taken, so your username is ${out.name}. Sign in with that or your email.`, out.problem].filter(Boolean).join(' ');
     if (route === 'first-signup') await update(store, 'first:signup', null, (s) => ({ ...s, acct: { ...s.acct, email: mail } }));
     else await update(store, key, null, (a) => ({ ...a, email: mail }));
     await claim(mail, key);
-    return res;
+    return json(out);
   }
   async function login(req, ip, d) {
     const mail = cleanMail(d.name), name = mail ? (await ownerOf(mail))?.acct.name || d.name : d.name;
