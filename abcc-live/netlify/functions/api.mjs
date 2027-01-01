@@ -10,6 +10,7 @@ import { withMembers } from '../../lib/members.mjs';
 import { withContest } from '../../lib/contest.mjs';
 import { withShares, netlifyMedia } from '../../lib/share.mjs';
 import { withEmail, resendMailer } from '../../lib/mail.mjs';
+import { withOwner } from '../../lib/owner.mjs';
 import { withPeople } from '../../lib/people.mjs';
 import { withSongLinks } from '../../lib/songlink.mjs';
 
@@ -35,7 +36,7 @@ export default async (req, context) => {
     media: await netlifyMedia(),
     mailer: resendMailer((process.env.RESEND_API_KEY || '').trim(), process.env.MAIL_FROM || 'Album Builder Cypher Codex <hello@albumbuildercyphercodex.com>'),
   };
-  const api = withPeople(withEmail(withSongLinks(withShares(withContest(withMembers(withArtists(withFirst(makeApi(parts), parts), parts), parts), parts), parts), parts), parts), parts);
+  const api = withOwner(withPeople(withEmail(withSongLinks(withShares(withContest(withMembers(withArtists(withFirst(makeApi(parts), parts), parts), parts), parts), parts), parts), parts), parts), parts);
   const clientIp = context?.ip || req.headers.get('x-nf-client-connection-ip') || '';
   return api.handle(req, clientIp);
 };
