@@ -53,7 +53,7 @@
   function member(){
     if(!owner) return; const box = document.getElementById('accountPanel'); let p = document.getElementById('memberSince');
     if(!p){ p = document.createElement('p'); p.id = 'memberSince'; p.style.cssText = 'margin:8px 2px 0;font-size:14px;color:#ffe29a;font-variant-numeric:tabular-nums'; } box.appendChild(p);
-    p.textContent = joined && joined.joinedAt ? `Founder number 1 since ${when(joined.joinedAt)}` : joined && joined.at > Date.now() ? `Founder number 1, starting at ${when(joined.at)}` : 'Founder number 1';
+    p.textContent = joined && joined.joinedAt ? `Red Diamond Founder, number 1, since ${when(joined.joinedAt)}` : joined && joined.at > Date.now() ? `Red Diamond Founder, number 1, starting at ${when(joined.at)}` : 'Red Diamond Founder, number 1';
   }
   renderAccountPanel = function(){ panel(); member(); };
   async function since(){ if(!owner) return; const r = await fetch('/api/first').then(x => x.json()).catch(() => null); if(r && r.at){ joined = r; member(); if(!r.joinedAt && r.at > Date.now() && r.at - Date.now() < 2e9) setTimeout(since, r.at - Date.now() + 3000); } }

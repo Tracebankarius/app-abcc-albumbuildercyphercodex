@@ -1,10 +1,16 @@
-/* the one page for the sign-up and the first album (first.js) */
-#firstPage{position:fixed;inset:0;z-index:200;overflow-y:auto;padding:56px 18px 40px;background:radial-gradient(circle at 50% 0,#0c2148,#050b1c 55%,#02040b)}
-#firstPage form{max-width:440px;margin:0 auto;display:grid;gap:8px;color:#e6f6ff;font-size:16px;line-height:1.5}
-#firstPage h2{margin:0;font-size:25px;text-align:center}#firstPage h3{margin:20px 0 0;font-size:19px}#firstPage p{margin:4px 0}
-#firstPage .at{text-align:center;font-size:min(6vw,25px);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:#ffe29a;text-shadow:0 0 14px rgba(255,170,40,.6)}
-#firstPage label{margin-top:8px;color:#ffe29a;font-size:15.5px}#firstPage label i{font-style:normal;color:#9adcff}#firstPage small{color:#9adcff;font-size:14px}
-#firstPage :is(input:not([type=checkbox]),textarea){width:100%;box-sizing:border-box;min-height:48px;padding:12px;border-radius:12px;border:1px solid #2f7fb8;background:#030a18;color:#e6f6ff;font:inherit}
-#firstPage .tick{display:flex;align-items:center;gap:10px;color:#e6f6ff}#firstPage .tick input{width:22px;height:22px;flex:none}#fTracks{display:grid;gap:8px}#fTracks:empty{display:none}
-#fArt{width:min(100%,260px);aspect-ratio:1;margin:0 auto;border:1.5px dashed #4fc4ff;border-radius:6px;background:#030a18 center/cover;color:#9adcff;font:inherit;cursor:pointer}
-#firstPage .say{min-height:24px;text-align:center;color:#9adcff}#firstPage .btn{width:100%;min-height:52px}#firstPage .code{padding:14px 8px;border:1px solid #2f7fb8;border-radius:12px;text-align:center;font-size:18px;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+/* the sign-in screens (signin.js) and the countdown (first.js) */
+.signPage{position:fixed;inset:0;z-index:220;overflow-y:auto;padding:56px 18px 40px;background:radial-gradient(circle at 50% 0,#0c2148,#050b1c 55%,#02040b)}
+.signPage form{max-width:440px;margin:0 auto;display:grid;gap:8px;color:#e6f6ff;font-size:16px;line-height:1.5}
+.signPage h2{margin:0;font-size:25px;text-align:center}.signPage h3{margin:20px 0 0;font-size:19px}.signPage p{margin:4px 0}
+.signPage .at{text-align:center;font-size:min(6vw,25px);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;color:#ffe29a;text-shadow:0 0 14px rgba(255,170,40,.6)}
+.signPage label{margin-top:8px;color:#ffe29a;font-size:15.5px}.signPage label i{font-style:normal;color:#9adcff}.signPage small{color:#9adcff;font-size:14px}
+.signPage :is(input:not([type=checkbox]),textarea){width:100%;box-sizing:border-box;min-height:48px;padding:12px;border-radius:12px;border:1px solid #2f7fb8;background:#030a18;color:#e6f6ff;font:inherit}
+.signPage .tick{display:flex;align-items:center;gap:10px;color:#e6f6ff}.signPage .tick input{width:22px;height:22px;flex:none}
+.signPage .say{min-height:24px;text-align:center;color:#9adcff}.signPage .btn{width:100%;min-height:52px}.signPage .code{padding:14px 8px;border:1px solid #2f7fb8;border-radius:12px;text-align:center;font-size:18px;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+.eyeBox{position:relative;display:block}.signPage .eyeBox input{padding-right:58px}.eyeBox button{position:absolute;right:2px;top:0;width:52px;height:100%;min-height:48px;border:0;background:none;color:#ffe29a;display:grid;place-items:center;cursor:pointer}
+.eyeBox svg{width:25px;height:25px}.eyeBox .on .off{display:none}.eyeBox button:focus-visible{outline:2px solid #ffe39a;outline-offset:-4px;border-radius:10px}.signPage small:empty{display:none}
+.signPage .links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:8px}.signPage .links button{border:0;background:none;color:#9adcff;font:inherit;text-decoration:underline;min-height:44px;cursor:pointer}
+#firstCount{grid-column:1/-1;text-align:right;font-size:19px;line-height:1.25;font-weight:700;color:#fff1bd;text-shadow:0 0 3px #ffe28a,0 0 14px #ffab10}body.light #firstCount{color:#7a4a00;text-shadow:none}
+body.counting #clocks{opacity:.95}@media (max-width:640px){body.counting #app>header{padding-top:calc(max(12px,env(safe-area-inset-top)) + 60px)!important}}body.counting .signPage{padding-top:84px}
+.signPair{display:flex;gap:10px;width:100%;justify-content:center}.signPair .btn{flex:1;min-width:0;padding-inline:8px}.signPair [hidden]{display:none}
+body.counting #introOverlay .brandmark{margin-top:26px}
